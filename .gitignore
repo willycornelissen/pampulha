@@ -58,3 +58,6 @@ tmp/
 temp/
 .scratch/
 coverage/
+
+# Firebase CLI
+.firebase/

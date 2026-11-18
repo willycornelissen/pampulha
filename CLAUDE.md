@@ -10,6 +10,7 @@ Projeto SPA Frontend em React 19, TypeScript, Vite e Tailwind CSS, regido pela e
 - **Testes em Watch Mode**: `npm run test:watch`
 - **Cobertura de Código**: `npm run test:coverage`
 - **Pré-visualização do Build**: `npm run preview`
+- **Deploy (Firebase Hosting)**: `npm run deploy`
 
 ## 📐 Padrões e Convenções
 

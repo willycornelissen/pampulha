@@ -1,8 +1,21 @@
 # Pampulha
 
-Aplicação Web (SPA em React 19 + TypeScript + Vite + Tailwind CSS) da **Nova Acrópole Pampulha**, projetada para ser hospedada no **GitHub Pages** e sustentada pelo **Google Firebase (Cloud Firestore + Firebase Authentication)**.
+Aplicação Web (SPA em React 19 + TypeScript + Vite + Tailwind CSS) da **Nova Acrópole Pampulha**, hospedada no **Firebase Hosting** e sustentada pelo **Google Firebase (Cloud Firestore + Firebase Authentication)**.
 
 O projeto permite a consulta pública e imediata do **calendário de atividades** (em lista cronológica) e das **últimas notícias**, além de oferecer um **painel administrativo autenticado** para cadastro, edição e exclusão de eventos e comunicados.
+
+---
+
+## 🌐 Acesso à Aplicação
+
+- **URL Principal (Firebase Hosting)**: [https://pampulha.web.app](https://pampulha.web.app)
+- **URL Alternativa (Firebase Hosting)**: [https://pampulha.firebaseapp.com](https://pampulha.firebaseapp.com)
+- **Console do Projeto Firebase**: [nova-acropole-pampulha](https://console.firebase.google.com/project/nova-acropole-pampulha)
+- **Repositório GitHub**: [willycornelissen/pampulha](https://github.com/willycornelissen/pampulha)
+
+> **Acesso Administrativo**: Clique em **Admin** no menu principal da aplicação para autenticar com uma conta cadastrada no Firebase Authentication (ou utilize o modo local de demonstração caso as variáveis `VITE_FIREBASE_*` não estejam definidas).
+>
+> **PWA (Aplicativo Instalável)**: A aplicação possui `manifest.webmanifest` e Service Worker (`sw.js`), podendo ser instalada diretamente pela opção *"Instalar aplicativo"* / *"Adicionar à tela inicial"* no navegador (Android, iOS e Desktop).
 
 ---
 
@@ -22,7 +35,7 @@ O projeto permite a consulta pública e imediata do **calendário de atividades*
 3. **Painel de Gestão Administrativa**:
    - Acesso seguro via Firebase Authentication.
    - CRUD completo de Eventos do Calendário.
-   - CRUD completo de Notícias.
+   - CRUD completo de Notícias (com compressão automática de imagens no navegador).
 
 4. **Modo Híbrido & Resiliência (Zero Config para Demonstração)**:
    - Se as variáveis `VITE_FIREBASE_*` não estiverem configuradas, a aplicação opera automaticamente com persistência em `localStorage` e dados iniciais de demonstração, permitindo testes locais e preview sem dependência de credenciais externas.
@@ -34,9 +47,9 @@ O projeto permite a consulta pública e imediata do **calendário de atividades*
 
 - **Frontend**: React 19, TypeScript 5.7+, Vite 6
 - **Estilização**: Tailwind CSS v4, Lucide React
-- **Backend & Nuvem**: Google Firebase (Cloud Firestore + Auth)
+- **Hospedagem & Nuvem**: Google Firebase (Firebase Hosting, Cloud Firestore, Firebase Authentication e Storage)
 - **Testes & Qualidade**: Vitest, React Testing Library, JSDOM (cobertura $\ge 80\%$)
-- **CI/CD**: GitHub Actions para deploy automatizado no GitHub Pages
+- **CI/CD**: GitHub Actions para build, testes e deploy automatizado no Firebase Hosting
 
 ---
 
@@ -44,6 +57,7 @@ O projeto permite a consulta pública e imediata do **calendário de atividades*
 
 ### 1. Pré-requisitos
 - Node.js $\ge$ 20.x e npm $\ge$ 10.x
+- [Firebase CLI](https://firebase.google.com/docs/cli) (`npm install -g firebase-tools`) para realizar deploys manuais
 
 ### 2. Instalação e Execução
 ```bash
@@ -58,11 +72,71 @@ npm install
 npm run dev
 ```
 
-### 3. (Opcional) Configuração do Firebase
-Copie o arquivo `.env.example` para `.env` e preencha suas chaves do Firebase Console:
+### 3. Configuração das Variáveis do Firebase
+Para conectar a aplicação localmente ao projeto **`nova-acropole-pampulha`** no build de produção (sem interferir nos testes unitários que rodam em modo `test` usando `localStorage`), crie o arquivo `.env.production.local` (ignorado pelo Git) ou `.env` a partir de `.env.example`:
+
 ```bash
-cp .env.example .env
+cp .env.example .env.production.local
 ```
+
+Preencha as chaves obtidas no **Firebase Console → Configurações do projeto → Seus apps (Web)** ou via CLI:
+```bash
+firebase apps:sdkconfig WEB --project nova-acropole-pampulha
+```
+
+> **Nota para Testes**: A suíte `npm test` espera o modo local (`localStorage`). Se você criar um arquivo `.env` genérico com credenciais do Firebase, o Vitest o carregará durante os testes; prefira `.env.production.local` para builds de produção e deploy local.
+
+---
+
+## 🚀 Deploy no Firebase Hosting
+
+A configuração do Firebase Hosting está definida em [`firebase.json`](./firebase.json) (site `pampulha`) e [`.firebaserc`](./.firebaserc) (projeto `nova-acropole-pampulha`), apontando para o diretório de build `dist/` do Vite com suporte a SPA (*rewrite* de `**` para `/index.html`) e cabeçalhos de cache otimizados para PWA (`sw.js`, `manifest.webmanifest` e `assets/**`).
+
+> **Nota sobre o Projeto vs. Site**: Como o ID de um projeto Firebase (`nova-acropole-pampulha`) não pode ser renomeado após a criação, a aplicação utiliza o **site de Hosting `pampulha`** dentro do projeto `nova-acropole-pampulha`, garantindo as URLs `pampulha.web.app` / `pampulha.firebaseapp.com` mantendo intactos o Firestore, Authentication e Storage existentes.
+
+### Opção 1: Deploy Manual via Firebase CLI
+
+1. Autentique-se na conta Google com acesso ao projeto `nova-acropole-pampulha`:
+   ```bash
+   firebase login
+   ```
+2. Garanta que as variáveis `VITE_FIREBASE_*` estejam definidas em `.env.production.local` (ou exportadas no shell).
+3. Execute os testes, gere o build de produção e publique no Firebase Hosting:
+   ```bash
+   npm test
+   npm run deploy
+   ```
+   *(O script `npm run deploy` executa `npm run build && firebase deploy --only hosting`.)*
+
+4. Para testar alterações em um canal temporário de pré-visualização antes de publicar em produção:
+   ```bash
+   npm run build
+   firebase hosting:channel:deploy preview
+   ```
+
+### Opção 2: Deploy Automatizado via GitHub Actions (CI/CD)
+
+O workflow [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) executa automaticamente a cada `push` na branch `main` (ou manualmente via *Actions → Run workflow*):
+1. Instala dependências (`npm ci`).
+2. Executa a suíte de testes (`npm test`).
+3. Compila a aplicação (`npm run build`) injetando os *secrets* `VITE_FIREBASE_*`.
+4. Publica a pasta `dist/` no canal `live` do site `pampulha` no Firebase Hosting (projeto `nova-acropole-pampulha`).
+
+#### Secrets necessários no GitHub (`Settings → Secrets and variables → Actions`)
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+- `FIREBASE_SERVICE_ACCOUNT_NOVA_ACROPOLE_PAMPULHA`: JSON da conta de serviço do Google Cloud/Firebase com permissão de deploy no Firebase Hosting (pode ser gerado executando `firebase init hosting:github` localmente ou em *Firebase Console → Configurações do projeto → Contas de serviço*).
+
+### Domínio Personalizado (Opcional — Migração do GitHub Pages)
+Caso deseje manter ou migrar o domínio personalizado (ex.: `pampulha.willy.dev.br`) que anteriormente apontava para o GitHub Pages:
+1. No [Console do Firebase Hosting](https://console.firebase.google.com/project/nova-acropole-pampulha/hosting), clique em **Adicionar domínio personalizado**.
+2. Atualize os registros DNS (`A` / `TXT`) conforme orientado pelo Firebase até a emissão do certificado SSL.
+3. No GitHub (`Settings → Pages`), remova o domínio personalizado e desative o GitHub Pages após a propagação do DNS.
+4. Se usar Firebase Authentication com provedores externos, verifique se o domínio também está listado em *Authentication → Settings → Authorized domains*.
 
 ---
 
@@ -77,6 +151,9 @@ npm run test:coverage
 
 # Compilar para produção
 npm run build
+
+# Pré-visualizar o build localmente
+npm run preview
 ```
 
 ---
@@ -93,7 +170,7 @@ Este projeto foi construído e refinado através de desenvolvimento em par (*pai
 | **Operações do Agente** | 706 operações automatizadas |
 | **Total de Tokens Processados** | ~95,47 milhões (90,59M em *prompt cache*) |
 | **Tokens de Saída (Código gerado)** | 401.753 tokens |
-| **Testes Unitários Automatizados** | 59 testes (100% aprovados) |
+| **Testes Unitários Automatizados** | 59 testes iniciais (suíte atual expandida para 65 testes) |
 
 Para ver o relatório completo com a linha do tempo detalhada e a divisão por etapas, consulte [`docs/METRICAS_DESENVOLVIMENTO.md`](./docs/METRICAS_DESENVOLVIMENTO.md).
 

@@ -339,7 +339,7 @@ export const App: React.FC = () => {
               <p className="text-xs text-stone-300 leading-relaxed">
                 {isConnectedToFirebase
                   ? 'Sincronizado em tempo real com Google Firebase Firestore.'
-                  : 'Operando em Modo de Demonstração / LocalStorage (Vite SPA no GitHub Pages).'}
+                  : 'Operando em Modo de Demonstração / LocalStorage (Vite SPA — Firebase Hosting).'}
               </p>
             </div>
           </div>
