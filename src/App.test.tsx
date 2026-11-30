@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { resetEventsToDefault } from './services/eventsService';
 import { resetNewsToDefault } from './services/newsService';
+import { resetPresentationToDefault } from './services/presentationService';
 import { logoutUser } from './services/authService';
 
 describe('App Principal - Pampulha', () => {
@@ -11,6 +12,7 @@ describe('App Principal - Pampulha', () => {
     localStorage.clear();
     resetEventsToDefault();
     resetNewsToDefault();
+    resetPresentationToDefault();
     await logoutUser();
   });
 
@@ -108,6 +110,62 @@ describe('App Principal - Pampulha', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2, name: /calendário de atividades/i })).toBeInTheDocument();
+    });
+  });
+
+  it('destaca a Aula de Apresentação na capa, abre a landing page e permite inscrição', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: /filosofia para viver/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /garantir vaga gratuita/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 3, name: /por que estudar filosofia para viver/i })).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/nome completo/i), 'Lucas Andrade');
+    await user.type(screen.getByLabelText(/e-mail/i), 'lucas@exemplo.com');
+    await user.type(screen.getByLabelText(/whatsapp/i), '(31) 99876-5432');
+    await user.click(screen.getByRole('button', { name: /confirmar inscrição gratuita/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 4, name: /vaga confirmada/i })).toBeInTheDocument();
+    });
+  });
+
+  it('oculta o destaque sazonal e o atalho do menu quando desativado no Admin', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /aula aberta/i })).toBeInTheDocument();
+    });
+
+    // Entrar no Admin
+    await user.click(screen.getByRole('button', { name: /admin/i }));
+    await user.type(screen.getByLabelText(/e-mail/i), 'admin@pampulha.org');
+    await user.type(screen.getByLabelText(/senha/i), 'admin123');
+    await user.click(screen.getByRole('button', { name: /entrar no painel/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/painel de gestão pampulha/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /destaque sazonal/i }));
+    const toggle = screen.getByRole('switch', { name: /exibir destaque na tela principal/i });
+    await user.click(toggle);
+
+    // Voltar para o Calendário pela navegação principal
+    const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
+    await user.click(within(mainNav).getByRole('button', { name: /calendário/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /aula aberta/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 2, name: /filosofia para viver/i })).not.toBeInTheDocument();
     });
   });
 });

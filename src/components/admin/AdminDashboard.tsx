@@ -14,23 +14,35 @@ import {
   AlertTriangle,
   CheckCircle2,
   Loader2,
+  Sparkles,
 } from 'lucide-react';
 import { collection, doc, setDoc, getDocs, query, limit } from 'firebase/firestore';
 import { AuthUser } from '../../types/auth';
 import { PampulhaEvent, EVENT_TYPE_LABELS } from '../../types/event';
 import { NewsItem, NEWS_CATEGORY_LABELS } from '../../types/news';
+import {
+  PresentationConfig,
+  PresentationRegistration,
+} from '../../types/presentation';
+import { DEFAULT_PRESENTATION_CONFIG } from '../../services/presentationService';
 import { isFirebaseConfigured, getFirestoreDb } from '../../services/firebase';
 import { EventFormModal } from './EventFormModal';
 import { NewsFormModal } from './NewsFormModal';
+import { PresentationAdminTab } from './PresentationAdminTab';
 
 interface AdminDashboardProps {
   user: AuthUser;
   events: PampulhaEvent[];
   news: NewsItem[];
+  presentationConfig?: PresentationConfig;
+  registrations?: PresentationRegistration[];
   onSaveEvent: (data: Partial<PampulhaEvent> & Omit<PampulhaEvent, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   onDeleteEvent: (id: string) => Promise<void>;
   onSaveNews: (data: Partial<NewsItem> & Omit<NewsItem, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   onDeleteNews: (id: string) => Promise<void>;
+  onSavePresentationConfig?: (data: Omit<PresentationConfig, 'id' | 'updatedAt'>) => Promise<void>;
+  onDeleteRegistration?: (id: string) => Promise<void>;
+  onOpenPresentation?: () => void;
   onLogout: () => Promise<void>;
 }
 
@@ -38,13 +50,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   user,
   events,
   news,
+  presentationConfig = DEFAULT_PRESENTATION_CONFIG,
+  registrations = [],
   onSaveEvent,
   onDeleteEvent,
   onSaveNews,
   onDeleteNews,
+  onSavePresentationConfig = async () => {},
+  onDeleteRegistration = async () => {},
+  onOpenPresentation,
   onLogout,
 }) => {
-  const [activeTab, setActiveTab] = useState<'events' | 'news'>('events');
+  const [activeTab, setActiveTab] = useState<'events' | 'news' | 'presentation'>('events');
   const [editingEvent, setEditingEvent] = useState<PampulhaEvent | null>(null);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
 
@@ -113,10 +130,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       for (const item of newsToUpload) {
         await setDoc(doc(db, 'news', item.id), item);
       }
+      await setDoc(doc(db, 'presentation', 'config'), presentationConfig);
       setFirestorePermissionDenied(false);
       setSyncFeedback({
         type: 'success',
-        message: `Sucesso! ${eventsToUpload.length} eventos e ${newsToUpload.length} notícias foram publicados no Firebase. Recarregando página...`,
+        message: `Sucesso! ${eventsToUpload.length} eventos, ${newsToUpload.length} notícias e configurações do destaque foram publicados no Firebase. Recarregando página...`,
       });
       setTimeout(() => {
         window.location.reload();
@@ -174,10 +192,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleExportData = () => {
     const backup = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       events,
       news,
+      presentationConfig,
+      registrations,
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -202,6 +222,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         if (Array.isArray(data.news)) {
           localStorage.setItem('pampulha_news', JSON.stringify(data.news));
+        }
+        if (data.presentationConfig && typeof data.presentationConfig === 'object') {
+          localStorage.setItem('pampulha_presentation_config', JSON.stringify(data.presentationConfig));
+        }
+        if (Array.isArray(data.registrations)) {
+          localStorage.setItem('pampulha_presentation_registrations', JSON.stringify(data.registrations));
         }
         window.location.reload();
       } catch (err) {
@@ -333,8 +359,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* Navegação entre Abas do Admin */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <div className="flex gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('events')}
@@ -362,9 +388,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <Newspaper className="w-4 h-4" aria-hidden="true" />
             <span>Gerenciar Notícias ({news.length})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('presentation')}
+            aria-pressed={activeTab === 'presentation'}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'presentation'
+                ? 'bg-[#086357] text-white shadow-lg shadow-[#086357]/20'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-[#086357] dark:hover:text-white border border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-[#f39300]" aria-hidden="true" />
+            <span>Destaque Sazonal ({registrations.length})</span>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                presentationConfig.isActive ? 'bg-[#f39300]' : 'bg-slate-400'
+              }`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
-        {activeTab === 'events' ? (
+        {activeTab === 'events' && (
           <button
             type="button"
             onClick={handleCreateEvent}
@@ -373,7 +419,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Adicionar Novo Evento</span>
           </button>
-        ) : (
+        )}
+
+        {activeTab === 'news' && (
           <button
             type="button"
             onClick={handleCreateNews}
@@ -509,6 +557,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* Conteúdo da Aba Destaque Sazonal */}
+      {activeTab === 'presentation' && (
+        <PresentationAdminTab
+          config={presentationConfig}
+          registrations={registrations}
+          onSaveConfig={onSavePresentationConfig}
+          onDeleteRegistration={onDeleteRegistration}
+          onPreviewLanding={onOpenPresentation}
+        />
       )}
 
       {/* Modais de Formulários */}

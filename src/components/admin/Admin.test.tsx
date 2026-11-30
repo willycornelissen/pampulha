@@ -8,6 +8,8 @@ import { NewsFormModal } from './NewsFormModal';
 import { AuthUser } from '../../types/auth';
 import { PampulhaEvent } from '../../types/event';
 import { NewsItem } from '../../types/news';
+import { PresentationRegistration } from '../../types/presentation';
+import { DEFAULT_PRESENTATION_CONFIG } from '../../services/presentationService';
 
 const mockUser: AuthUser = {
   uid: 'usr-1',
@@ -327,6 +329,62 @@ describe('Componentes Administrativos', () => {
       await user.click(logoutBtn);
 
       expect(handleLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('permite gerenciar o destaque sazonal e os inscritos na aba Destaque Sazonal', async () => {
+      const user = userEvent.setup();
+      const handleSaveConfig = vi.fn().mockResolvedValue(undefined);
+      const handleDeleteRegistration = vi.fn().mockResolvedValue(undefined);
+      const mockRegistration: PresentationRegistration = {
+        id: 'reg-1',
+        name: 'Carlos Mendes',
+        email: 'carlos@exemplo.com',
+        whatsapp: '(31) 99999-1234',
+        eventDateLabel: DEFAULT_PRESENTATION_CONFIG.dateLabel,
+        createdAt: '2026-11-30T10:00:00Z',
+      };
+
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      render(
+        <AdminDashboard
+          user={mockUser}
+          events={[mockEvent]}
+          news={[mockNews]}
+          presentationConfig={DEFAULT_PRESENTATION_CONFIG}
+          registrations={[mockRegistration]}
+          onSaveEvent={vi.fn()}
+          onDeleteEvent={vi.fn()}
+          onSaveNews={vi.fn()}
+          onDeleteNews={vi.fn()}
+          onSavePresentationConfig={handleSaveConfig}
+          onDeleteRegistration={handleDeleteRegistration}
+          onLogout={vi.fn()}
+        />
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: /destaque sazonal/i })
+      );
+
+      expect(screen.getByText('Carlos Mendes')).toBeInTheDocument();
+
+      const toggleSwitch = screen.getByRole('switch', {
+        name: /exibir destaque na tela principal/i,
+      });
+      expect(toggleSwitch).toHaveAttribute('aria-checked', 'true');
+      await user.click(toggleSwitch);
+
+      expect(handleSaveConfig).toHaveBeenCalledWith(
+        expect.objectContaining({ isActive: false })
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: /excluir inscrição: carlos mendes/i })
+      );
+      expect(handleDeleteRegistration).toHaveBeenCalledWith('reg-1');
+
+      confirmSpy.mockRestore();
     });
   });
 });

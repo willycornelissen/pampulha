@@ -10,6 +10,11 @@ import { PampulhaEvent, EventFilterOptions } from './types/event';
 import { NewsItem } from './types/news';
 import { AuthUser } from './types/auth';
 import {
+  PresentationConfig,
+  PresentationRegistration,
+  RegistrationSubmitResult,
+} from './types/presentation';
+import {
   getEvents,
   saveEvent,
   deleteEvent,
@@ -20,6 +25,14 @@ import {
   saveNews,
   deleteNews,
 } from './services/newsService';
+import {
+  DEFAULT_PRESENTATION_CONFIG,
+  getPresentationConfig,
+  savePresentationConfig,
+  getRegistrations,
+  submitRegistration,
+  deleteRegistration,
+} from './services/presentationService';
 import {
   getCurrentUser,
   logoutUser,
@@ -33,13 +46,33 @@ import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminLoginModal } from './components/admin/AdminLoginModal';
 import { ThemeToggle } from './components/common/ThemeToggle';
 import { DiarioMasthead } from './components/common/DiarioMasthead';
+import { PresentationBanner } from './components/presentation/PresentationBanner';
+import { PresentationLandingPage } from './components/presentation/PresentationLandingPage';
 import { useTheme } from './hooks/useTheme';
+
+type ActiveTab = 'calendar' | 'news' | 'presentation' | 'admin';
+
+const getInitialTab = (): ActiveTab => {
+  if (typeof window !== 'undefined') {
+    const path = window.location.pathname.toLowerCase();
+    const hash = window.location.hash.toLowerCase();
+    if (path === '/apresentacao' || hash === '#apresentacao') {
+      return 'presentation';
+    }
+  }
+  return 'calendar';
+};
 
 export const App: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState<'calendar' | 'news' | 'admin'>('calendar');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(getInitialTab);
   const [events, setEvents] = useState<PampulhaEvent[]>([]);
   const [news, setNews] = useState<NewsItem[]>([]);
+  const [presentationConfig, setPresentationConfig] = useState<PresentationConfig>(
+    DEFAULT_PRESENTATION_CONFIG
+  );
+  const [registrations, setRegistrations] = useState<PresentationRegistration[]>([]);
+  const [isBannerCollapsed, setIsBannerCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(getCurrentUser());
@@ -57,12 +90,14 @@ export const App: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [fetchedEvents, fetchedNews] = await Promise.all([
+      const [fetchedEvents, fetchedNews, fetchedPresentationConfig] = await Promise.all([
         getEvents(),
         getNews(),
+        getPresentationConfig(),
       ]);
       setEvents(fetchedEvents);
       setNews(fetchedNews);
+      setPresentationConfig(fetchedPresentationConfig);
     } catch (err) {
       console.error('Erro ao carregar dados:', err);
     } finally {
@@ -77,6 +112,23 @@ export const App: React.FC = () => {
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setRegistrations([]);
+      return;
+    }
+    getRegistrations()
+      .then(setRegistrations)
+      .catch((err) => console.warn('Erro ao carregar inscrições:', err));
+  }, [currentUser]);
+
+  const navigateToTab = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleSaveEvent = async (
     data: Partial<PampulhaEvent> & Omit<PampulhaEvent, 'id' | 'createdAt' | 'updatedAt'>
@@ -104,6 +156,33 @@ export const App: React.FC = () => {
     await deleteNews(id);
     const updated = await getNews();
     setNews(updated);
+  };
+
+  const handleSavePresentationConfig = async (
+    data: Omit<PresentationConfig, 'id' | 'updatedAt'>
+  ) => {
+    const saved = await savePresentationConfig(data);
+    setPresentationConfig(saved);
+  };
+
+  const handleSubmitRegistration = async (data: {
+    name: string;
+    email: string;
+    whatsapp: string;
+    eventDateLabel: string;
+  }): Promise<RegistrationSubmitResult> => {
+    const result = await submitRegistration(data);
+    if (currentUser) {
+      const updated = await getRegistrations();
+      setRegistrations(updated);
+    }
+    return result;
+  };
+
+  const handleDeleteRegistration = async (id: string) => {
+    await deleteRegistration(id);
+    const updated = await getRegistrations();
+    setRegistrations(updated);
   };
 
   const handleLogout = async () => {
@@ -134,7 +213,7 @@ export const App: React.FC = () => {
             <nav aria-label="Navegação Principal" className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab('calendar')}
+                onClick={() => navigateToTab('calendar')}
                 aria-pressed={activeTab === 'calendar'}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                   activeTab === 'calendar'
@@ -155,7 +234,7 @@ export const App: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setActiveTab('news')}
+                onClick={() => navigateToTab('news')}
                 aria-pressed={activeTab === 'news'}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                   activeTab === 'news'
@@ -174,11 +253,28 @@ export const App: React.FC = () => {
                 </span>
               </button>
 
+              {presentationConfig.isActive && (
+                <button
+                  type="button"
+                  onClick={() => navigateToTab('presentation')}
+                  aria-pressed={activeTab === 'presentation'}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                    activeTab === 'presentation'
+                      ? 'bg-[#f39300] text-[#14261c] shadow-md font-bold'
+                      : 'bg-[#f39300]/15 text-[#fcd34d] border border-[#f39300]/45 hover:bg-[#f39300] hover:text-[#14261c]'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Aula Aberta</span>
+                  <span className="sm:hidden">Aula</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
                   if (currentUser) {
-                    setActiveTab('admin');
+                    navigateToTab('admin');
                   } else {
                     setIsLoginModalOpen(true);
                   }
@@ -204,17 +300,26 @@ export const App: React.FC = () => {
       </header>
 
       {/* Frontispício de Jornal Antigo: Diário da Pampulha */}
-      <div className="bg-stone-100/60 dark:bg-slate-900/40 border-b border-stone-200 dark:border-slate-800 transition-colors">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <DiarioMasthead />
+      {activeTab !== 'presentation' && (
+        <div className="bg-stone-100/60 dark:bg-slate-900/40 border-b border-stone-200 dark:border-slate-800 transition-colors">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <DiarioMasthead />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Conteúdo Principal */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
         {/* Visualização de Calendário */}
         {activeTab === 'calendar' && (
           <div className="space-y-6">
+            <PresentationBanner
+              config={presentationConfig}
+              onOpenPresentation={() => navigateToTab('presentation')}
+              isCollapsed={isBannerCollapsed}
+              onToggleCollapse={() => setIsBannerCollapsed((prev) => !prev)}
+            />
+
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#086357]/10 dark:bg-[#086357]/30 text-[#086357] dark:text-[#5eead4] border border-[#086357]/20 dark:border-[#086357]/50">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
@@ -268,6 +373,15 @@ export const App: React.FC = () => {
           </div>
         )}
 
+        {/* Visualização da Landing Page: Aula de Apresentação */}
+        {activeTab === 'presentation' && (
+          <PresentationLandingPage
+            config={presentationConfig}
+            onBack={() => navigateToTab('calendar')}
+            onSubmitRegistration={handleSubmitRegistration}
+          />
+        )}
+
         {/* Visualização de Administração */}
         {activeTab === 'admin' && (
           <div>
@@ -276,10 +390,15 @@ export const App: React.FC = () => {
                 user={currentUser}
                 events={events}
                 news={news}
+                presentationConfig={presentationConfig}
+                registrations={registrations}
                 onSaveEvent={handleSaveEvent}
                 onDeleteEvent={handleDeleteEvent}
                 onSaveNews={handleSaveNews}
                 onDeleteNews={handleDeleteNews}
+                onSavePresentationConfig={handleSavePresentationConfig}
+                onDeleteRegistration={handleDeleteRegistration}
+                onOpenPresentation={() => navigateToTab('presentation')}
                 onLogout={handleLogout}
               />
             ) : (
