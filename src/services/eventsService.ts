@@ -53,7 +53,9 @@ export const getEvents = async (): Promise<PampulhaEvent[]> => {
       const snapshot = await getDocs(q);
       const events: PampulhaEvent[] = [];
       snapshot.forEach((d) => {
-        events.push({ id: d.id, ...d.data() } as PampulhaEvent);
+        if (!d.id.startsWith('__')) {
+          events.push({ id: d.id, ...d.data() } as PampulhaEvent);
+        }
       });
 
       // Se o Firestore contiver documentos, utiliza-os

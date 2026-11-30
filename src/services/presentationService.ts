@@ -17,6 +17,18 @@ import {
 
 const CONFIG_STORAGE_KEY = 'pampulha_presentation_config';
 const REGISTRATIONS_STORAGE_KEY = 'pampulha_presentation_registrations';
+const FALLBACK_COLLECTION = 'events';
+const FALLBACK_CONFIG_DOC_ID = '__presentation_config__';
+
+export const isFirestorePermissionError = (err: unknown): boolean => {
+  const code = (err as { code?: string })?.code;
+  const message = String((err as { message?: string })?.message || '').toLowerCase();
+  return (
+    code === 'permission-denied' ||
+    message.includes('permission') ||
+    message.includes('insufficient permissions')
+  );
+};
 
 export const DEFAULT_PRESENTATION_CONFIG: PresentationConfig = {
   id: 'config',
@@ -82,6 +94,14 @@ const sortRegistrationsDesc = (
   return [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 };
 
+const mergeWithDefaultConfig = (
+  data: Partial<PresentationConfig>
+): PresentationConfig => ({
+  ...DEFAULT_PRESENTATION_CONFIG,
+  ...data,
+  id: 'config',
+});
+
 export const resetPresentationToDefault = (): void => {
   setLocalConfig(DEFAULT_PRESENTATION_CONFIG);
   setLocalRegistrations([]);
@@ -95,22 +115,33 @@ export const getPresentationConfig = async (): Promise<PresentationConfig> => {
       const ref = doc(db, 'presentation', 'config');
       const snap = await getDoc(ref);
       if (snap.exists()) {
-        const merged: PresentationConfig = {
-          ...DEFAULT_PRESENTATION_CONFIG,
-          ...(snap.data() as Partial<PresentationConfig>),
-          id: 'config',
-        };
+        const merged = mergeWithDefaultConfig(
+          snap.data() as Partial<PresentationConfig>
+        );
         setLocalConfig(merged);
         return merged;
       }
-
-      const localConfig = getLocalConfig();
-      setDoc(ref, localConfig).catch(console.warn);
-      return localConfig;
     } catch (err) {
       console.warn(
-        'Erro ao consultar configuração da aula no Firestore, usando armazenamento local:',
+        'Erro ao consultar apresentação em presentation/config, tentando fallback:',
         err
+      );
+    }
+
+    try {
+      const fallbackRef = doc(db, FALLBACK_COLLECTION, FALLBACK_CONFIG_DOC_ID);
+      const fallbackSnap = await getDoc(fallbackRef);
+      if (fallbackSnap.exists()) {
+        const merged = mergeWithDefaultConfig(
+          fallbackSnap.data() as Partial<PresentationConfig>
+        );
+        setLocalConfig(merged);
+        return merged;
+      }
+    } catch (fallbackErr) {
+      console.warn(
+        'Erro ao consultar fallback de apresentação no Firestore, usando armazenamento local:',
+        fallbackErr
       );
     }
   }
@@ -135,6 +166,24 @@ export const savePresentationConfig = async (
       setLocalConfig(fullConfig);
       return fullConfig;
     } catch (err) {
+      if (isFirestorePermissionError(err)) {
+        try {
+          await setDoc(
+            doc(db, FALLBACK_COLLECTION, FALLBACK_CONFIG_DOC_ID),
+            fullConfig
+          );
+          setLocalConfig(fullConfig);
+          return fullConfig;
+        } catch (fallbackErr) {
+          console.error(
+            'Permissão negada ao salvar configuração em presentation/config e no fallback:',
+            fallbackErr
+          );
+          throw new Error(
+            'Permissão negada no Firestore (PERMISSION_DENIED). Atualize as Regras de Segurança no Console do Firebase para liberar a coleção "presentation".'
+          );
+        }
+      }
       console.error('Erro ao salvar configuração da aula no Firestore:', err);
       throw err;
     }

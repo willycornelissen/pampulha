@@ -24,7 +24,10 @@ import {
   PresentationConfig,
   PresentationRegistration,
 } from '../../types/presentation';
-import { DEFAULT_PRESENTATION_CONFIG } from '../../services/presentationService';
+import {
+  DEFAULT_PRESENTATION_CONFIG,
+  savePresentationConfig,
+} from '../../services/presentationService';
 import { isFirebaseConfigured, getFirestoreDb } from '../../services/firebase';
 import { EventFormModal } from './EventFormModal';
 import { NewsFormModal } from './NewsFormModal';
@@ -130,7 +133,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       for (const item of newsToUpload) {
         await setDoc(doc(db, 'news', item.id), item);
       }
-      await setDoc(doc(db, 'presentation', 'config'), presentationConfig);
+      await savePresentationConfig(presentationConfig);
       setFirestorePermissionDenied(false);
       setSyncFeedback({
         type: 'success',

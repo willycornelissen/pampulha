@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -14,6 +15,7 @@ import {
   PresentationConfig,
   PresentationRegistration,
 } from '../../types/presentation';
+import { isFirestorePermissionError } from '../../services/presentationService';
 
 interface PresentationAdminTabProps {
   config: PresentationConfig;
@@ -61,6 +63,7 @@ export const PresentationAdminTab: React.FC<PresentationAdminTabProps> = ({
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
+    isPermission?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -77,8 +80,11 @@ export const PresentationAdminTab: React.FC<PresentationAdminTabProps> = ({
       await onSaveConfig(nextState);
       setFeedback({ type: 'success', message: successMessage });
     } catch (err: any) {
+      setFormState(toConfigFormState(config));
+      const isPermission = isFirestorePermissionError(err);
       setFeedback({
         type: 'error',
+        isPermission,
         message:
           err?.message || 'Não foi possível salvar as configurações do destaque.',
       });
@@ -202,14 +208,39 @@ export const PresentationAdminTab: React.FC<PresentationAdminTabProps> = ({
       {feedback && (
         <div
           role="status"
-          className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+          className={`p-4 rounded-xl border text-xs space-y-2 ${
             feedback.type === 'success'
               ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
               : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
           }`}
         >
-          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{feedback.message}</span>
+          <div className="flex items-center gap-2 font-medium">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+
+          {feedback.isPermission && (
+            <div className="pt-1 space-y-1.5 text-[11px] text-rose-900 dark:text-rose-200/90">
+              <p>
+                Adicione estas regras em{' '}
+                <strong>Firebase Console &rarr; Firestore Database &rarr; Regras</strong>:
+              </p>
+              <pre className="p-2.5 rounded-lg bg-slate-900 text-slate-100 overflow-x-auto font-mono text-[10px] leading-relaxed">
+{`match /presentation/{docId} {
+  allow read: if true;
+  allow write: if request.auth != null;
+}
+match /presentation_registrations/{regId} {
+  allow create: if true;
+  allow read, delete: if request.auth != null;
+}`}
+              </pre>
+            </div>
+          )}
         </div>
       )}
 

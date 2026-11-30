@@ -386,5 +386,46 @@ describe('Componentes Administrativos', () => {
 
       confirmSpy.mockRestore();
     });
+
+    it('reverte a chave e exibe instruções de regras quando ocorre erro de permissão no Firestore', async () => {
+      const user = userEvent.setup();
+      const handleSaveConfig = vi
+        .fn()
+        .mockRejectedValue(new Error('Missing or insufficient permissions.'));
+
+      render(
+        <AdminDashboard
+          user={mockUser}
+          events={[mockEvent]}
+          news={[mockNews]}
+          presentationConfig={DEFAULT_PRESENTATION_CONFIG}
+          registrations={[]}
+          onSaveEvent={vi.fn()}
+          onDeleteEvent={vi.fn()}
+          onSaveNews={vi.fn()}
+          onDeleteNews={vi.fn()}
+          onSavePresentationConfig={handleSaveConfig}
+          onDeleteRegistration={vi.fn()}
+          onLogout={vi.fn()}
+        />
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: /destaque sazonal/i })
+      );
+
+      const toggleSwitch = screen.getByRole('switch', {
+        name: /exibir destaque na tela principal/i,
+      });
+      expect(toggleSwitch).toHaveAttribute('aria-checked', 'true');
+
+      await user.click(toggleSwitch);
+
+      expect(toggleSwitch).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /missing or insufficient permissions/i
+      );
+      expect(screen.getByText(/match \/presentation\/\{docId\}/i)).toBeInTheDocument();
+    });
   });
 });

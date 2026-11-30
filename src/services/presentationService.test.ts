@@ -7,6 +7,7 @@ import {
   submitRegistration,
   deleteRegistration,
   resetPresentationToDefault,
+  isFirestorePermissionError,
 } from './presentationService';
 
 describe('presentationService', () => {
@@ -76,5 +77,13 @@ describe('presentationService', () => {
     await deleteRegistration(registration.id);
     const list = await getRegistrations();
     expect(list).toHaveLength(0);
+  });
+
+  it('identifica erros de permissão do Firestore corretamente', () => {
+    expect(isFirestorePermissionError({ code: 'permission-denied' })).toBe(true);
+    expect(
+      isFirestorePermissionError(new Error('Missing or insufficient permissions.'))
+    ).toBe(true);
+    expect(isFirestorePermissionError(new Error('Network timeout'))).toBe(false);
   });
 });
