@@ -309,17 +309,19 @@ export const App: React.FC = () => {
       )}
 
       {/* Conteúdo Principal */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {(activeTab === 'calendar' || activeTab === 'news') && (
+          <PresentationBanner
+            config={presentationConfig}
+            onOpenPresentation={() => navigateToTab('presentation')}
+            isCollapsed={isBannerCollapsed}
+            onToggleCollapse={() => setIsBannerCollapsed((prev) => !prev)}
+          />
+        )}
+
         {/* Visualização de Calendário */}
         {activeTab === 'calendar' && (
           <div className="space-y-6">
-            <PresentationBanner
-              config={presentationConfig}
-              onOpenPresentation={() => navigateToTab('presentation')}
-              isCollapsed={isBannerCollapsed}
-              onToggleCollapse={() => setIsBannerCollapsed((prev) => !prev)}
-            />
-
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#086357]/10 dark:bg-[#086357]/30 text-[#086357] dark:text-[#5eead4] border border-[#086357]/20 dark:border-[#086357]/50">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />

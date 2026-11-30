@@ -39,6 +39,7 @@ describe('App Principal - Pampulha', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2, name: /últimas notícias/i })).toBeInTheDocument();
       expect(screen.getByText(/abre novas turmas de filosofia prática/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /filosofia para viver/i })).toBeInTheDocument();
     });
   });
 
