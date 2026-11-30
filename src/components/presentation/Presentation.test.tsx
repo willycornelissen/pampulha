@@ -39,7 +39,7 @@ describe('Componentes da Aula de Apresentação', () => {
       ).toBeInTheDocument();
 
       await user.click(
-        screen.getByRole('button', { name: /garantir vaga gratuita/i })
+        screen.getByRole('button', { name: /clique para saber mais/i })
       );
       expect(handleOpen).toHaveBeenCalledTimes(1);
     });

@@ -121,7 +121,7 @@ describe('App Principal - Pampulha', () => {
       expect(screen.getByRole('heading', { level: 2, name: /filosofia para viver/i })).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: /garantir vaga gratuita/i }));
+    await user.click(screen.getByRole('button', { name: /clique para saber mais/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 3, name: /por que estudar filosofia para viver/i })).toBeInTheDocument();

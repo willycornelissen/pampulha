@@ -44,8 +44,15 @@ export const DEFAULT_PRESENTATION_CONFIG: PresentationConfig = {
   locationAddress:
     'Rua Castelo da Beira, 299, bairro Castelo, Belo Horizonte — JL Mall, Sala 23',
   investmentLabel: 'Entrada gratuita mediante inscrição',
-  ctaLabel: 'Garantir vaga gratuita',
+  ctaLabel: 'Clique para saber mais',
   updatedAt: '2026-11-30T00:00:00Z',
+};
+
+const normalizeLegacyCtaLabel = (ctaLabel?: string): string => {
+  if (!ctaLabel || ctaLabel.trim().toLowerCase() === 'garantir vaga gratuita') {
+    return DEFAULT_PRESENTATION_CONFIG.ctaLabel;
+  }
+  return ctaLabel;
 };
 
 const getLocalConfig = (): PresentationConfig => {
@@ -62,6 +69,7 @@ const getLocalConfig = (): PresentationConfig => {
     return {
       ...DEFAULT_PRESENTATION_CONFIG,
       ...parsed,
+      ctaLabel: normalizeLegacyCtaLabel(parsed.ctaLabel),
       id: 'config',
     };
   } catch {
@@ -99,6 +107,7 @@ const mergeWithDefaultConfig = (
 ): PresentationConfig => ({
   ...DEFAULT_PRESENTATION_CONFIG,
   ...data,
+  ctaLabel: normalizeLegacyCtaLabel(data.ctaLabel),
   id: 'config',
 });
 
