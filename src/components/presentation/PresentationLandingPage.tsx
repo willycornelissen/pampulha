@@ -1,5 +1,13 @@
-import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  CheckCircle2,
+  Film,
+  Loader2,
+  Pause,
+  Play,
+} from 'lucide-react';
 import {
   PresentationConfig,
   RegistrationSubmitResult,
@@ -114,6 +122,8 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
   const [activeSyllabusId, setActiveSyllabusId] = useState<string>(
     SYLLABUS_TABS[0]!.id
   );
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -177,6 +187,26 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
     }
   };
 
+  const handleToggleVideo = () => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
+    if (videoEl.paused || videoEl.ended) {
+      try {
+        const playPromise = videoEl.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            setIsVideoPlaying(false);
+          });
+        }
+      } catch {
+        setIsVideoPlaying(false);
+      }
+    } else if (typeof videoEl.pause === 'function') {
+      videoEl.pause();
+    }
+  };
+
   return (
     <div className="rounded-3xl overflow-hidden border border-stone-200 dark:border-slate-800 shadow-xl bg-[#d8d9db] dark:bg-[#0c1815] transition-colors">
       {/* Barra contextual da Landing Page */}
@@ -202,8 +232,15 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
 
         <nav
           aria-label="Seções da Aula de Apresentação"
-          className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm font-medium"
+          className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm font-medium"
         >
+          <button
+            type="button"
+            onClick={() => scrollToSection('lp-video')}
+            className="text-white/90 hover:text-[#fcd34d] transition-colors cursor-pointer"
+          >
+            Convite
+          </button>
           <button
             type="button"
             onClick={() => scrollToSection('lp-proposta')}
@@ -271,7 +308,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
           <svg
             viewBox="0 0 1000 100"
             preserveAspectRatio="none"
-            className="block w-[calc(100%+1.3px)] h-8 sm:h-10 fill-[#d8d9db] dark:fill-slate-900"
+            className="block w-[calc(100%+1.3px)] h-8 sm:h-10 fill-[#f5f6f7] dark:fill-slate-950"
           >
             <path
               opacity="0.33"
@@ -283,6 +320,99 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
             />
             <path d="M766.1,28.9c-200-57.5-266,65.5-395.1,19.5C242,1.8,242,5.4,184.8,20.6C128,35.8,132.3,44.9,89.9,52.5C28.6,63.7,0,0,0,0 h1000c0,0-9.9,40.9-83.6,48.1S829.6,47,766.1,28.9z" />
           </svg>
+        </div>
+      </section>
+
+      {/* Seção: Vídeo de Apresentação da Aula Aberta */}
+      <section
+        id="lp-video"
+        aria-labelledby="lp-video-heading"
+        className="py-12 sm:py-16 px-5 sm:px-8 bg-[#f5f6f7] dark:bg-slate-950 transition-colors"
+      >
+        <div className="max-w-4xl mx-auto">
+          <div className="max-w-2xl mx-auto text-center mb-8 space-y-2.5">
+            <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#086357]/10 dark:bg-[#086357]/30 border border-[#086357]/20 dark:border-[#5eead4]/25 text-[#086357] dark:text-[#5eead4] text-[11px] font-bold uppercase tracking-[0.18em] tabular-nums">
+              <Film className="w-3.5 h-3.5 text-[#c97800] dark:text-[#fbbf24]" aria-hidden="true" />
+              <span>Convite em vídeo &bull; 48 segundos</span>
+            </p>
+            <h3
+              id="lp-video-heading"
+              className="font-editorial text-2xl sm:text-3xl font-bold text-[#086357] dark:text-[#5eead4] text-balance"
+            >
+              Assista ao convite para a Aula Aberta
+            </h3>
+            <p className="text-sm sm:text-base text-[#4e5652] dark:text-slate-300 leading-relaxed text-pretty">
+              Do piloto automático do dia a dia à Filosofia para Viver em 3 passos:
+              conhecer a si mesmo, conviver com harmonia e agir com coragem.
+            </p>
+          </div>
+
+          <div className="p-2 sm:p-3 rounded-[18px_0_18px_18px] bg-gradient-to-br from-[#086357] via-[#05423a] to-[#14261c] border border-[#f39300]/45 shadow-2xl">
+            <div className="relative aspect-video overflow-hidden rounded-[10px_0_10px_10px] bg-[#0b1116] ring-1 ring-white/10">
+              <video
+                ref={videoRef}
+                controls
+                playsInline
+                preload="metadata"
+                poster="./video-aula-aberta-poster.jpg"
+                aria-label="Vídeo de apresentação da Aula Aberta Filosofia para Viver"
+                onPlay={() => setIsVideoPlaying(true)}
+                onPause={() => setIsVideoPlaying(false)}
+                onEnded={() => setIsVideoPlaying(false)}
+                className="w-full h-full object-cover"
+              >
+                <source src="./video-aula-aberta.mp4" type="video/mp4" />
+                Seu navegador não suporta a reprodução de vídeo HTML5.
+              </video>
+            </div>
+
+            <div className="px-2 sm:px-3 pt-3 pb-1 flex flex-wrap items-center justify-between gap-3 text-white">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs text-white/85">
+                <span className="font-semibold text-[#fcd34d]">
+                  {config.courseTitle}
+                </span>
+                <span aria-hidden="true" className="text-white/40">
+                  &bull;
+                </span>
+                <span>{config.locationName}</span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium tabular-nums text-white/90">
+                  0:48
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleToggleVideo}
+                  className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-[8px_0_8px_8px] bg-[#f39300] hover:bg-[#fbbf24] text-[#14261c] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  {isVideoPlaying ? (
+                    <>
+                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Pausar vídeo</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play
+                        className="w-3.5 h-3.5 translate-x-[0.5px]"
+                        aria-hidden="true"
+                      />
+                      <span>Assistir vídeo</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('lp-inscricao')}
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-[8px_0_8px_8px] border border-white/35 hover:bg-white/10 text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <span>Garantir minha vaga</span>
+                  <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

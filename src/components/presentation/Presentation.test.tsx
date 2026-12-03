@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PresentationBanner } from './PresentationBanner';
 import { PresentationLandingPage } from './PresentationLandingPage';
@@ -164,6 +164,63 @@ describe('Componentes da Aula de Apresentação', () => {
         whatsapp: '(31) 99999-0000',
         eventDateLabel: DEFAULT_PRESENTATION_CONFIG.dateLabel,
       });
+    });
+
+    it('exibe o vídeo de apresentação com poster, fonte mp4 e controle de reprodução', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <PresentationLandingPage
+          config={DEFAULT_PRESENTATION_CONFIG}
+          onBack={vi.fn()}
+          onSubmitRegistration={vi.fn()}
+        />
+      );
+
+      expect(
+        screen.getByRole('heading', {
+          name: /assista ao convite para a aula aberta/i,
+        })
+      ).toBeInTheDocument();
+
+      const video = screen.getByLabelText(
+        /vídeo de apresentação da aula aberta filosofia para viver/i
+      ) as HTMLVideoElement;
+
+      expect(video).toHaveAttribute('controls');
+      expect(video).toHaveAttribute('poster', './video-aula-aberta-poster.jpg');
+
+      const source = video.querySelector('source');
+      expect(source).toHaveAttribute('src', './video-aula-aberta.mp4');
+      expect(source).toHaveAttribute('type', 'video/mp4');
+
+      const playMock = vi.fn().mockResolvedValue(undefined);
+      const pauseMock = vi.fn();
+      let isPaused = true;
+      Object.defineProperty(video, 'play', { value: playMock, configurable: true });
+      Object.defineProperty(video, 'pause', { value: pauseMock, configurable: true });
+      Object.defineProperty(video, 'paused', {
+        get: () => isPaused,
+        configurable: true,
+      });
+
+      await user.click(screen.getByRole('button', { name: /assistir vídeo/i }));
+      expect(playMock).toHaveBeenCalledTimes(1);
+
+      isPaused = false;
+      fireEvent.play(video);
+
+      const pauseButton = screen.getByRole('button', { name: /pausar vídeo/i });
+      expect(pauseButton).toBeInTheDocument();
+
+      await user.click(pauseButton);
+      expect(pauseMock).toHaveBeenCalledTimes(1);
+
+      isPaused = true;
+      fireEvent.pause(video);
+      expect(
+        screen.getByRole('button', { name: /assistir vídeo/i })
+      ).toBeInTheDocument();
     });
   });
 });
