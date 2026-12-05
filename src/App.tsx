@@ -265,7 +265,7 @@ export const App: React.FC = () => {
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Aula Aberta</span>
+                  <span className="hidden sm:inline">Aula de Apresentação</span>
                   <span className="sm:hidden">Aula</span>
                 </button>
               )}

@@ -260,7 +260,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
             onClick={() => scrollToSection('lp-inscricao')}
             className="px-3 py-1 rounded-[8px_0_8px_8px] border border-white/60 hover:bg-white hover:text-[#086357] transition-colors cursor-pointer font-semibold"
           >
-            Aula aberta
+            Aula de Apresentação
           </button>
         </nav>
       </div>
@@ -323,7 +323,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
         </div>
       </section>
 
-      {/* Seção: Vídeo de Apresentação da Aula Aberta */}
+      {/* Seção: Vídeo de Apresentação da Aula de Apresentação */}
       <section
         id="lp-video"
         aria-labelledby="lp-video-heading"
@@ -339,7 +339,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
               id="lp-video-heading"
               className="font-editorial text-2xl sm:text-3xl font-bold text-[#086357] dark:text-[#5eead4] text-balance"
             >
-              Assista ao convite para a Aula Aberta
+              Assista ao convite para a Aula de Apresentação
             </h3>
             <p className="text-sm sm:text-base text-[#4e5652] dark:text-slate-300 leading-relaxed text-pretty">
               Do piloto automático do dia a dia à Filosofia para Viver em 3 passos:
@@ -355,7 +355,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
                 playsInline
                 preload="metadata"
                 poster="./video-aula-aberta-poster.jpg"
-                aria-label="Vídeo de apresentação da Aula Aberta Filosofia para Viver"
+                aria-label="Vídeo de apresentação da Aula de Apresentação Filosofia para Viver"
                 onPlay={() => setIsVideoPlaying(true)}
                 onPause={() => setIsVideoPlaying(false)}
                 onEnded={() => setIsVideoPlaying(false)}

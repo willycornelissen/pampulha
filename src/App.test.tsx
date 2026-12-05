@@ -143,7 +143,7 @@ describe('App Principal - Pampulha', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /aula aberta/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /aula de apresentação/i })).toBeInTheDocument();
     });
 
     // Entrar no Admin
@@ -165,7 +165,7 @@ describe('App Principal - Pampulha', () => {
     await user.click(within(mainNav).getByRole('button', { name: /calendário/i }));
 
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: /aula aberta/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 2, name: /filosofia para viver/i })).not.toBeInTheDocument();
     });
   });

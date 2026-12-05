@@ -179,12 +179,12 @@ describe('Componentes da Aula de Apresentação', () => {
 
       expect(
         screen.getByRole('heading', {
-          name: /assista ao convite para a aula aberta/i,
+          name: /assista ao convite para a aula de apresentação/i,
         })
       ).toBeInTheDocument();
 
       const video = screen.getByLabelText(
-        /vídeo de apresentação da aula aberta filosofia para viver/i
+        /vídeo de apresentação da aula de apresentação filosofia para viver/i
       ) as HTMLVideoElement;
 
       expect(video).toHaveAttribute('controls');
