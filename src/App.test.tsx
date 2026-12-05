@@ -142,8 +142,9 @@ describe('App Principal - Pampulha', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /aula de apresentação/i })).toBeInTheDocument();
+      expect(within(mainNav).getByRole('button', { name: /aula de apresentação/i })).toBeInTheDocument();
     });
 
     // Entrar no Admin
@@ -161,11 +162,10 @@ describe('App Principal - Pampulha', () => {
     await user.click(toggle);
 
     // Voltar para o Calendário pela navegação principal
-    const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
     await user.click(within(mainNav).getByRole('button', { name: /calendário/i }));
 
     await waitFor(() => {
-      expect(screen.queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
+      expect(within(mainNav).queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 2, name: /filosofia para viver/i })).not.toBeInTheDocument();
     });
   });
