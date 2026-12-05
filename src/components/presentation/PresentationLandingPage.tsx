@@ -333,7 +333,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
           <div className="max-w-2xl mx-auto text-center mb-8 space-y-2.5">
             <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#086357]/10 dark:bg-[#086357]/30 border border-[#086357]/20 dark:border-[#5eead4]/25 text-[#086357] dark:text-[#5eead4] text-[11px] font-bold uppercase tracking-[0.18em] tabular-nums">
               <Film className="w-3.5 h-3.5 text-[#c97800] dark:text-[#fbbf24]" aria-hidden="true" />
-              <span>Convite em vídeo &bull; 48 segundos</span>
+              <span>Convite</span>
             </p>
             <h3
               id="lp-video-heading"
