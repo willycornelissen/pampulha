@@ -129,8 +129,10 @@ describe('App Principal - Pampulha', () => {
       expect.stringMatching(/notícias/i),
       expect.stringMatching(/calendário anual/i),
       expect.stringMatching(/aula de apresentação/i),
-      expect.stringMatching(/admin/i),
     ]);
+
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('button', { name: /admin/i })).toBeInTheDocument();
 
     const annualBtn = within(mainNav).getByRole('button', { name: /calendário anual/i });
     await user.click(annualBtn);

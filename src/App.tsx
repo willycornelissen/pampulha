@@ -285,26 +285,6 @@ export const App: React.FC = () => {
                   <span className="sm:hidden">Aula</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (currentUser) {
-                    navigateToTab('admin');
-                  } else {
-                    setIsLoginModalOpen(true);
-                  }
-                }}
-                aria-pressed={activeTab === 'admin'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${
-                  currentUser
-                    ? 'bg-white/15 text-white border-white/30 hover:bg-white/25'
-                    : 'text-white/85 border-white/25 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">{currentUser ? 'Painel Admin' : 'Admin'}</span>
-              </button>
             </nav>
 
             <div className="h-6 w-px bg-white/20 hidden sm:block" aria-hidden="true" />
@@ -486,9 +466,30 @@ export const App: React.FC = () => {
 
           <div className="pt-6 border-t border-[#086357]/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
             <p>&copy; {new Date().getFullYear()} Nova Acrópole Pampulha &bull; Todos os direitos reservados.</p>
-            <p className="font-mono text-[11px] text-stone-400">
-              Desenvolvido com React 19, TypeScript, Vite &amp; Tailwind CSS
-            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <p className="font-mono text-[11px] text-stone-400">
+                Desenvolvido com React 19, TypeScript, Vite &amp; Tailwind CSS
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentUser) {
+                    navigateToTab('admin');
+                  } else {
+                    setIsLoginModalOpen(true);
+                  }
+                }}
+                aria-pressed={activeTab === 'admin'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                  currentUser
+                    ? 'bg-[#086357]/40 text-white border-[#009485]/60 hover:bg-[#086357]/60'
+                    : 'text-stone-300 border-stone-700 hover:text-white hover:border-[#009485]/60 hover:bg-white/5'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{currentUser ? 'Painel Admin' : 'Admin'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </footer>
