@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Calendar,
+  CalendarDays,
   Newspaper,
   Lock,
   Sparkles,
@@ -41,6 +42,7 @@ import {
 import { isFirebaseConfigured } from './services/firebase';
 import { EventFilters } from './components/calendar/EventFilters';
 import { EventList } from './components/calendar/EventList';
+import { AnnualCalendarView } from './components/calendar/AnnualCalendarView';
 import { NewsList } from './components/news/NewsList';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminLoginModal } from './components/admin/AdminLoginModal';
@@ -50,7 +52,7 @@ import { PresentationBanner } from './components/presentation/PresentationBanner
 import { PresentationLandingPage } from './components/presentation/PresentationLandingPage';
 import { useTheme } from './hooks/useTheme';
 
-type ActiveTab = 'calendar' | 'news' | 'presentation' | 'admin';
+type ActiveTab = 'calendar' | 'news' | 'annual-calendar' | 'presentation' | 'admin';
 
 const getInitialTab = (): ActiveTab => {
   if (typeof window !== 'undefined') {
@@ -210,19 +212,19 @@ export const App: React.FC = () => {
 
           <div className="flex items-center justify-between md:justify-end w-full md:w-auto gap-2 sm:gap-3">
             {/* Navegação Principal */}
-            <nav aria-label="Navegação Principal" className="flex items-center gap-1.5 sm:gap-2">
+            <nav aria-label="Navegação Principal" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => navigateToTab('calendar')}
                 aria-pressed={activeTab === 'calendar'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                   activeTab === 'calendar'
                     ? 'bg-white text-[#086357] shadow-md font-bold'
                     : 'text-white/85 hover:text-[#f39300] hover:bg-white/10'
                 }`}
               >
                 <Calendar className="w-4 h-4" aria-hidden="true" />
-                <span>Calendário</span>
+                <span>Acontece na Semana</span>
                 <span className={`hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                   activeTab === 'calendar'
                     ? 'bg-[#086357] text-white'
@@ -236,7 +238,7 @@ export const App: React.FC = () => {
                 type="button"
                 onClick={() => navigateToTab('news')}
                 aria-pressed={activeTab === 'news'}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                   activeTab === 'news'
                     ? 'bg-white text-[#086357] shadow-md font-bold'
                     : 'text-white/85 hover:text-[#f39300] hover:bg-white/10'
@@ -251,6 +253,20 @@ export const App: React.FC = () => {
                 }`}>
                   {news.length}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateToTab('annual-calendar')}
+                aria-pressed={activeTab === 'annual-calendar'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                  activeTab === 'annual-calendar'
+                    ? 'bg-white text-[#086357] shadow-md font-bold'
+                    : 'text-white/85 hover:text-[#f39300] hover:bg-white/10'
+                }`}
+              >
+                <CalendarDays className="w-4 h-4" aria-hidden="true" />
+                <span>Calendário Anual</span>
               </button>
 
               {presentationConfig.isActive && (
@@ -328,7 +344,7 @@ export const App: React.FC = () => {
                 Programação da Sede
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Calendário de Atividades
+                Acontece na Semana
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
                 Confira as palestras, as aulas do Curso de Filosofia, as atividades culturais e as ações de voluntariado promovidas pela Sede Pampulha da Nova Acrópole.
@@ -374,6 +390,9 @@ export const App: React.FC = () => {
             <NewsList news={news} isLoading={loading} />
           </div>
         )}
+
+        {/* Visualização de Calendário Anual */}
+        {activeTab === 'annual-calendar' && <AnnualCalendarView />}
 
         {/* Visualização da Landing Page: Aula de Apresentação */}
         {activeTab === 'presentation' && (

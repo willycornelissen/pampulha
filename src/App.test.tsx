@@ -16,7 +16,7 @@ describe('App Principal - Pampulha', () => {
     await logoutUser();
   });
 
-  it('renderiza o cabeçalho e exibe o Calendário de Atividades por padrão', async () => {
+  it('renderiza o cabeçalho e exibe a seção Acontece na Semana por padrão', async () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { level: 1, name: /nova acrópole pampulha/i })).toBeInTheDocument();
@@ -24,7 +24,7 @@ describe('App Principal - Pampulha', () => {
     expect(screen.queryByAltText(/logotipo nova acrópole/i)).not.toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /calendário de atividades/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
       expect(screen.getByText(/como desenvolver a força interior/i)).toBeInTheDocument();
     });
   });
@@ -93,7 +93,7 @@ describe('App Principal - Pampulha', () => {
     expect(localStorage.getItem('pampulha_theme')).toBe('dark');
   });
 
-  it('permite alternar entre Calendário e Notícias através da navegação principal', async () => {
+  it('permite alternar entre Acontece na Semana e Notícias através da navegação principal', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -106,11 +106,41 @@ describe('App Principal - Pampulha', () => {
       expect(screen.getByRole('heading', { level: 2, name: /últimas notícias/i })).toBeInTheDocument();
     });
 
-    const calendarNavBtn = screen.getByRole('button', { name: /calendário/i });
+    const calendarNavBtn = screen.getByRole('button', { name: /acontece na semana/i });
     await user.click(calendarNavBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /calendário de atividades/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
+    });
+  });
+
+  it('exibe os botões do cabeçalho na ordem esperada e abre o Calendário Anual', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
+    await waitFor(() => {
+      expect(within(mainNav).getByRole('button', { name: /aula de apresentação/i })).toBeInTheDocument();
+    });
+
+    const navButtons = within(mainNav).getAllByRole('button');
+    expect(navButtons.map((btn) => btn.textContent?.trim())).toEqual([
+      expect.stringMatching(/acontece na semana/i),
+      expect.stringMatching(/notícias/i),
+      expect.stringMatching(/calendário anual/i),
+      expect.stringMatching(/aula de apresentação/i),
+      expect.stringMatching(/admin/i),
+    ]);
+
+    const annualBtn = within(mainNav).getByRole('button', { name: /calendário anual/i });
+    await user.click(annualBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: /calendário anual/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: /^novembro$/i })).toBeInTheDocument();
+      expect(screen.getByText(/dia mundial da filosofia/i)).toBeInTheDocument();
+      expect(screen.queryByText(/como desenvolver a força interior/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: /filtrar/i })).not.toBeInTheDocument();
     });
   });
 
@@ -161,8 +191,8 @@ describe('App Principal - Pampulha', () => {
     const toggle = screen.getByRole('switch', { name: /exibir destaque na tela principal/i });
     await user.click(toggle);
 
-    // Voltar para o Calendário pela navegação principal
-    await user.click(within(mainNav).getByRole('button', { name: /calendário/i }));
+    // Voltar para o Acontece na Semana pela navegação principal
+    await user.click(within(mainNav).getByRole('button', { name: /acontece na semana/i }));
 
     await waitFor(() => {
       expect(within(mainNav).queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
