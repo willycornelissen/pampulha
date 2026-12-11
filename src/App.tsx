@@ -35,6 +35,14 @@ import {
   deleteRegistration,
 } from './services/presentationService';
 import {
+  ANNUAL_CALENDAR_MONTHS,
+  AnnualCalendarMonth,
+} from './data/annualCalendar';
+import {
+  getAnnualCalendar,
+  saveAnnualCalendar,
+} from './services/annualCalendarService';
+import {
   getCurrentUser,
   logoutUser,
   subscribeToAuthChanges,
@@ -70,6 +78,9 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>(getInitialTab);
   const [events, setEvents] = useState<PampulhaEvent[]>([]);
   const [news, setNews] = useState<NewsItem[]>([]);
+  const [annualCalendarMonths, setAnnualCalendarMonths] = useState<AnnualCalendarMonth[]>(
+    ANNUAL_CALENDAR_MONTHS
+  );
   const [presentationConfig, setPresentationConfig] = useState<PresentationConfig>(
     DEFAULT_PRESENTATION_CONFIG
   );
@@ -92,14 +103,16 @@ export const App: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [fetchedEvents, fetchedNews, fetchedPresentationConfig] = await Promise.all([
+      const [fetchedEvents, fetchedNews, fetchedPresentationConfig, fetchedAnnualCalendar] = await Promise.all([
         getEvents(),
         getNews(),
         getPresentationConfig(),
+        getAnnualCalendar(),
       ]);
       setEvents(fetchedEvents);
       setNews(fetchedNews);
       setPresentationConfig(fetchedPresentationConfig);
+      setAnnualCalendarMonths(fetchedAnnualCalendar);
     } catch (err) {
       console.error('Erro ao carregar dados:', err);
     } finally {
@@ -165,6 +178,11 @@ export const App: React.FC = () => {
   ) => {
     const saved = await savePresentationConfig(data);
     setPresentationConfig(saved);
+  };
+
+  const handleSaveAnnualCalendar = async (months: AnnualCalendarMonth[]) => {
+    const saved = await saveAnnualCalendar(months);
+    setAnnualCalendarMonths(saved);
   };
 
   const handleSubmitRegistration = async (data: {
@@ -372,7 +390,9 @@ export const App: React.FC = () => {
         )}
 
         {/* Visualização de Calendário Anual */}
-        {activeTab === 'annual-calendar' && <AnnualCalendarView />}
+        {activeTab === 'annual-calendar' && (
+          <AnnualCalendarView months={annualCalendarMonths} />
+        )}
 
         {/* Visualização da Landing Page: Aula de Apresentação */}
         {activeTab === 'presentation' && (
@@ -391,12 +411,14 @@ export const App: React.FC = () => {
                 user={currentUser}
                 events={events}
                 news={news}
+                annualCalendarMonths={annualCalendarMonths}
                 presentationConfig={presentationConfig}
                 registrations={registrations}
                 onSaveEvent={handleSaveEvent}
                 onDeleteEvent={handleDeleteEvent}
                 onSaveNews={handleSaveNews}
                 onDeleteNews={handleDeleteNews}
+                onSaveAnnualCalendar={handleSaveAnnualCalendar}
                 onSavePresentationConfig={handleSavePresentationConfig}
                 onDeleteRegistration={handleDeleteRegistration}
                 onOpenPresentation={() => navigateToTab('presentation')}

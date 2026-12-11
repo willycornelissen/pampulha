@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Calendar,
+  CalendarDays,
   Newspaper,
   Plus,
   Edit2,
@@ -28,21 +29,29 @@ import {
   DEFAULT_PRESENTATION_CONFIG,
   savePresentationConfig,
 } from '../../services/presentationService';
+import {
+  ANNUAL_CALENDAR_MONTHS,
+  AnnualCalendarMonth,
+} from '../../data/annualCalendar';
+import { saveAnnualCalendar } from '../../services/annualCalendarService';
 import { isFirebaseConfigured, getFirestoreDb } from '../../services/firebase';
 import { EventFormModal } from './EventFormModal';
 import { NewsFormModal } from './NewsFormModal';
 import { PresentationAdminTab } from './PresentationAdminTab';
+import { AnnualCalendarAdminTab } from './AnnualCalendarAdminTab';
 
 interface AdminDashboardProps {
   user: AuthUser;
   events: PampulhaEvent[];
   news: NewsItem[];
+  annualCalendarMonths?: AnnualCalendarMonth[];
   presentationConfig?: PresentationConfig;
   registrations?: PresentationRegistration[];
   onSaveEvent: (data: Partial<PampulhaEvent> & Omit<PampulhaEvent, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   onDeleteEvent: (id: string) => Promise<void>;
   onSaveNews: (data: Partial<NewsItem> & Omit<NewsItem, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   onDeleteNews: (id: string) => Promise<void>;
+  onSaveAnnualCalendar?: (months: AnnualCalendarMonth[]) => Promise<void>;
   onSavePresentationConfig?: (data: Omit<PresentationConfig, 'id' | 'updatedAt'>) => Promise<void>;
   onDeleteRegistration?: (id: string) => Promise<void>;
   onOpenPresentation?: () => void;
@@ -53,18 +62,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   user,
   events,
   news,
+  annualCalendarMonths = ANNUAL_CALENDAR_MONTHS,
   presentationConfig = DEFAULT_PRESENTATION_CONFIG,
   registrations = [],
   onSaveEvent,
   onDeleteEvent,
   onSaveNews,
   onDeleteNews,
+  onSaveAnnualCalendar = async () => {},
   onSavePresentationConfig = async () => {},
   onDeleteRegistration = async () => {},
   onOpenPresentation,
   onLogout,
 }) => {
-  const [activeTab, setActiveTab] = useState<'events' | 'news' | 'presentation'>('events');
+  const [activeTab, setActiveTab] = useState<'events' | 'news' | 'annual-calendar' | 'presentation'>('events');
+  const totalAnnualEvents = annualCalendarMonths.reduce(
+    (sum, month) => sum + month.events.length,
+    0
+  );
   const [editingEvent, setEditingEvent] = useState<PampulhaEvent | null>(null);
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
 
@@ -134,6 +149,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         await setDoc(doc(db, 'news', item.id), item);
       }
       await savePresentationConfig(presentationConfig);
+      await saveAnnualCalendar(annualCalendarMonths);
       setFirestorePermissionDenied(false);
       setSyncFeedback({
         type: 'success',
@@ -195,10 +211,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleExportData = () => {
     const backup = {
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       events,
       news,
+      annualCalendarMonths,
       presentationConfig,
       registrations,
     };
@@ -225,6 +242,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         if (Array.isArray(data.news)) {
           localStorage.setItem('pampulha_news', JSON.stringify(data.news));
+        }
+        if (Array.isArray(data.annualCalendarMonths)) {
+          localStorage.setItem('pampulha_annual_calendar', JSON.stringify(data.annualCalendarMonths));
         }
         if (data.presentationConfig && typeof data.presentationConfig === 'object') {
           localStorage.setItem('pampulha_presentation_config', JSON.stringify(data.presentationConfig));
@@ -375,7 +395,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }`}
           >
             <Calendar className="w-4 h-4" aria-hidden="true" />
-            <span>Gerenciar Calendário ({events.length})</span>
+            <span>Gerenciar Acontece na Semana ({events.length})</span>
           </button>
 
           <button
@@ -390,6 +410,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             <Newspaper className="w-4 h-4" aria-hidden="true" />
             <span>Gerenciar Notícias ({news.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('annual-calendar')}
+            aria-pressed={activeTab === 'annual-calendar'}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'annual-calendar'
+                ? 'bg-[#086357] text-white shadow-lg shadow-[#086357]/20'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-[#086357] dark:hover:text-white border border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <CalendarDays className="w-4 h-4" aria-hidden="true" />
+            <span>Gerenciar Calendário ({totalAnnualEvents})</span>
           </button>
 
           <button
@@ -560,6 +594,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* Conteúdo da Aba Gerenciar Calendário (Calendário Anual) */}
+      {activeTab === 'annual-calendar' && (
+        <AnnualCalendarAdminTab
+          months={annualCalendarMonths}
+          onSaveMonths={onSaveAnnualCalendar}
+        />
       )}
 
       {/* Conteúdo da Aba Destaque Sazonal */}

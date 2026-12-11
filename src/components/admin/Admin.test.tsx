@@ -10,6 +10,7 @@ import { PampulhaEvent } from '../../types/event';
 import { NewsItem } from '../../types/news';
 import { PresentationRegistration } from '../../types/presentation';
 import { DEFAULT_PRESENTATION_CONFIG } from '../../services/presentationService';
+import { ANNUAL_CALENDAR_MONTHS } from '../../data/annualCalendar';
 
 const mockUser: AuthUser = {
   uid: 'usr-1',
@@ -426,6 +427,112 @@ describe('Componentes Administrativos', () => {
         /missing or insufficient permissions/i
       );
       expect(screen.getByText(/match \/presentation\/\{docId\}/i)).toBeInTheDocument();
+    });
+
+    it('exibe a aba Gerenciar Calendário após Gerenciar Notícias e permite adicionar, editar e excluir links dos meses', async () => {
+      const user = userEvent.setup();
+      const handleSaveAnnualCalendar = vi.fn().mockResolvedValue(undefined);
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      render(
+        <AdminDashboard
+          user={mockUser}
+          events={[mockEvent]}
+          news={[mockNews]}
+          annualCalendarMonths={ANNUAL_CALENDAR_MONTHS}
+          onSaveEvent={vi.fn()}
+          onDeleteEvent={vi.fn()}
+          onSaveNews={vi.fn()}
+          onDeleteNews={vi.fn()}
+          onSaveAnnualCalendar={handleSaveAnnualCalendar}
+          onLogout={vi.fn()}
+        />
+      );
+
+      const weekBtn = screen.getByRole('button', { name: /gerenciar acontece na semana/i });
+      const newsBtn = screen.getByRole('button', { name: /gerenciar notícias/i });
+      const annualBtn = screen.getByRole('button', { name: /gerenciar calendário/i });
+      const seasonalBtn = screen.getByRole('button', { name: /destaque sazonal/i });
+
+      // Ordem: Acontece na Semana -> Notícias -> Calendário -> Destaque Sazonal
+      expect(
+        weekBtn.compareDocumentPosition(newsBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        newsBtn.compareDocumentPosition(annualBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        annualBtn.compareDocumentPosition(seasonalBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+
+      await user.click(annualBtn);
+      expect(screen.getByText(/links e eventos do calendário anual/i)).toBeInTheDocument();
+
+      // Editar evento existente de Janeiro
+      await user.click(
+        screen.getByRole('button', {
+          name: /editar evento anual: semana de filosofia de verão/i,
+        })
+      );
+      const linkInput = screen.getByLabelText(/link \(url\)/i);
+      await user.clear(linkInput);
+      await user.type(linkInput, 'https://acropolis.org.br/janeiro-novo');
+      await user.click(screen.getByRole('button', { name: /salvar evento/i }));
+
+      expect(handleSaveAnnualCalendar).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            monthIndex: 0,
+            events: [
+              expect.objectContaining({
+                title: 'Semana de Filosofia de Verão',
+                link: 'https://acropolis.org.br/janeiro-novo',
+              }),
+            ],
+          }),
+        ])
+      );
+
+      // Adicionar evento em Fevereiro
+      await user.click(
+        screen.getByRole('button', { name: /adicionar evento em fevereiro/i })
+      );
+      await user.type(screen.getByLabelText(/título do evento/i), 'Café Filosófico');
+      await user.type(screen.getByLabelText(/data \/ período/i), '25 de Fev');
+      await user.type(screen.getByLabelText(/link \(url\)/i), 'https://acropolis.org.br/cafe');
+      await user.click(screen.getByRole('button', { name: /salvar evento/i }));
+
+      expect(handleSaveAnnualCalendar).toHaveBeenLastCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            monthIndex: 1,
+            events: expect.arrayContaining([
+              expect.objectContaining({
+                title: 'Café Filosófico',
+                dateLabel: '25 de Fev',
+                link: 'https://acropolis.org.br/cafe',
+              }),
+            ]),
+          }),
+        ])
+      );
+
+      // Excluir evento de Março
+      await user.click(
+        screen.getByRole('button', {
+          name: /excluir evento anual: dia mundial da poesia — sarau filosófico/i,
+        })
+      );
+      expect(handleSaveAnnualCalendar).toHaveBeenLastCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            monthIndex: 2,
+            events: [],
+          }),
+        ])
+      );
+
+      confirmSpy.mockRestore();
     });
   });
 });

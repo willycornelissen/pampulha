@@ -5,6 +5,7 @@ import App from './App';
 import { resetEventsToDefault } from './services/eventsService';
 import { resetNewsToDefault } from './services/newsService';
 import { resetPresentationToDefault } from './services/presentationService';
+import { resetAnnualCalendarToDefault } from './services/annualCalendarService';
 import { logoutUser } from './services/authService';
 
 describe('App Principal - Pampulha', () => {
@@ -13,6 +14,7 @@ describe('App Principal - Pampulha', () => {
     resetEventsToDefault();
     resetNewsToDefault();
     resetPresentationToDefault();
+    resetAnnualCalendarToDefault();
     await logoutUser();
   });
 
@@ -199,6 +201,49 @@ describe('App Principal - Pampulha', () => {
     await waitFor(() => {
       expect(within(mainNav).queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 2, name: /filosofia para viver/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it('permite editar os links de um mês em Gerenciar Calendário e reflete na tela Calendário Anual', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /admin/i }));
+    await user.type(screen.getByLabelText(/e-mail/i), 'admin@pampulha.org');
+    await user.type(screen.getByLabelText(/senha/i), 'admin123');
+    await user.click(screen.getByRole('button', { name: /entrar no painel/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/painel de gestão pampulha/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /gerenciar calendário/i }));
+    await user.click(
+      screen.getByRole('button', {
+        name: /editar evento anual: semana de filosofia de verão/i,
+      })
+    );
+
+    const linkInput = screen.getByLabelText(/link \(url\)/i);
+    await user.clear(linkInput);
+    await user.type(linkInput, 'https://pampulha.org/verao-2027');
+    await user.click(screen.getByRole('button', { name: /salvar evento/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/calendário de janeiro atualizado com sucesso/i)
+      ).toBeInTheDocument();
+    });
+
+    const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
+    await user.click(within(mainNav).getByRole('button', { name: /calendário anual/i }));
+
+    await waitFor(() => {
+      const januaryCard = screen.getByRole('article', { name: /^janeiro$/i });
+      const updatedLink = within(januaryCard).getByRole('link', {
+        name: /acessar link do evento: semana de filosofia de verão/i,
+      });
+      expect(updatedLink).toHaveAttribute('href', 'https://pampulha.org/verao-2027');
     });
   });
 });
