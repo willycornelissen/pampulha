@@ -14,6 +14,7 @@ import {
   AnnualCalendarEvent,
   AnnualCalendarMonth,
 } from '../../data/annualCalendar';
+import { isFirestorePermissionError } from '../../services/presentationService';
 
 interface AnnualCalendarAdminTabProps {
   months: AnnualCalendarMonth[];
@@ -39,6 +40,7 @@ export const AnnualCalendarAdminTab: React.FC<AnnualCalendarAdminTabProps> = ({
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
+    isPermission?: boolean;
   } | null>(null);
 
   const openCreateModal = (month: AnnualCalendarMonth) => {
@@ -127,6 +129,9 @@ export const AnnualCalendarAdminTab: React.FC<AnnualCalendarAdminTabProps> = ({
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Erro ao salvar calendário anual.';
+      if (isFirestorePermissionError(err)) {
+        setFeedback({ type: 'error', message: msg, isPermission: true });
+      }
       setFormError(msg);
     } finally {
       setSaving(false);
@@ -161,7 +166,11 @@ export const AnnualCalendarAdminTab: React.FC<AnnualCalendarAdminTabProps> = ({
     } catch (err: unknown) {
       const msg =
         err instanceof Error ? err.message : 'Erro ao excluir evento anual.';
-      setFeedback({ type: 'error', message: msg });
+      setFeedback({
+        type: 'error',
+        message: msg,
+        isPermission: isFirestorePermissionError(err),
+      });
     }
   };
 
@@ -182,18 +191,36 @@ export const AnnualCalendarAdminTab: React.FC<AnnualCalendarAdminTabProps> = ({
       {feedback && (
         <div
           role="status"
-          className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+          className={`p-4 rounded-xl border text-xs space-y-2 ${
             feedback.type === 'success'
               ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
               : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
           }`}
         >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+          <div className="flex items-center gap-2 font-medium">
+            {feedback.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+            )}
+            <span>{feedback.message}</span>
+          </div>
+
+          {feedback.isPermission && (
+            <div className="pt-1 space-y-1.5 text-[11px] text-rose-900 dark:text-rose-200/90">
+              <p>
+                Adicione esta regra em{' '}
+                <strong>Firebase Console &rarr; Firestore Database &rarr; Regras</strong>{' '}
+                (ou publique o arquivo <code>firestore.rules</code>):
+              </p>
+              <pre className="p-2.5 rounded-lg bg-slate-900 text-slate-100 overflow-x-auto font-mono text-[10px] leading-relaxed">
+{`match /annual_calendar/{docId} {
+  allow read: if true;
+  allow write: if request.auth != null;
+}`}
+              </pre>
+            </div>
           )}
-          <span>{feedback.message}</span>
         </div>
       )}
 

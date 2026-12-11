@@ -534,5 +534,42 @@ describe('Componentes Administrativos', () => {
 
       confirmSpy.mockRestore();
     });
+
+    it('exibe instruções de regras do Firestore quando ocorre erro PERMISSION_DENIED em Gerenciar Calendário', async () => {
+      const user = userEvent.setup();
+      const handleSaveAnnualCalendar = vi
+        .fn()
+        .mockRejectedValue(
+          new Error('Permissão negada no Firestore (PERMISSION_DENIED).')
+        );
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      render(
+        <AdminDashboard
+          user={mockUser}
+          events={[mockEvent]}
+          news={[mockNews]}
+          annualCalendarMonths={ANNUAL_CALENDAR_MONTHS}
+          onSaveEvent={vi.fn()}
+          onDeleteEvent={vi.fn()}
+          onSaveNews={vi.fn()}
+          onDeleteNews={vi.fn()}
+          onSaveAnnualCalendar={handleSaveAnnualCalendar}
+          onLogout={vi.fn()}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /gerenciar calendário/i }));
+      await user.click(
+        screen.getByRole('button', {
+          name: /excluir evento anual: semana de filosofia de verão/i,
+        })
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent(/permission_denied/i);
+      expect(screen.getByText(/match \/annual_calendar\/\{docId\}/i)).toBeInTheDocument();
+
+      confirmSpy.mockRestore();
+    });
   });
 });

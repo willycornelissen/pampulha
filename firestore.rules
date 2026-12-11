@@ -1,0 +1,92 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model — Nova Acrópole Pampulha
+    // ===============================================================
+    //
+    // Collection: events (Acontece na Semana + fallback docs __*)
+    //   Public read; authenticated admin write.
+    //
+    // Collection: news (Notícias e comunicados)
+    //   Public read; authenticated admin write.
+    //
+    // Collection: annual_calendar (Document ID: months)
+    //   Fields:
+    //     - id: string (required, 'months')
+    //     - months: list (required, max 12 items)
+    //     - updatedAt: string (required, ISO timestamp)
+    //   Public read; authenticated admin write.
+    //
+    // Collection: presentation (Document ID: config)
+    //   Public read; authenticated admin write.
+    //
+    // Collection: presentation_registrations (Inscrições na Aula de Apresentação)
+    //   Fields:
+    //     - id, name, email, whatsapp, eventDateLabel, createdAt: strings
+    //   Public create (validated); read/delete restricted to authenticated admin.
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidAnnualCalendar(data) {
+      return data.keys().hasAll(['id', 'months', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'months', 'updatedAt']) &&
+        data.id is string &&
+        data.months is list &&
+        data.months.size() <= 12 &&
+        data.updatedAt is string;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'whatsapp', 'eventDateLabel', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'email', 'whatsapp', 'eventDateLabel', 'createdAt']) &&
+        data.id is string &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.whatsapp is string && data.whatsapp.size() > 0 && data.whatsapp.size() <= 40 &&
+        data.eventDateLabel is string && data.eventDateLabel.size() <= 160 &&
+        data.createdAt is string;
+    }
+
+    // Eventos de "Acontece na Semana" (leitura pública solicitada pela aplicação)
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Notícias da sede (leitura pública solicitada pela aplicação)
+    match /news/{newsId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Calendário Anual (leitura pública; edição restrita ao Admin autenticado)
+    match /annual_calendar/{docId} {
+      allow read: if true;
+      allow create, update: if isAuthenticated() && isValidAnnualCalendar(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    // Destaque sazonal / Aula de Apresentação (leitura pública; edição restrita ao Admin)
+    match /presentation/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Inscrições na Aula de Apresentação (contém PII: leitura/exclusão apenas Admin)
+    match /presentation_registrations/{regId} {
+      allow create: if isValidRegistration(request.resource.data);
+      allow read, delete: if isAuthenticated();
+      allow update: if false;
+    }
+
+    // Bloqueia qualquer outra coleção por padrão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

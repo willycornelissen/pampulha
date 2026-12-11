@@ -21,7 +21,7 @@ const mapFirebaseUser = (user: FirebaseUser | null): AuthUser | null => {
 export const getCurrentUser = (): AuthUser | null => {
   const auth = getFirebaseAuth();
 
-  if (auth && auth.currentUser) {
+  if (auth) {
     return mapFirebaseUser(auth.currentUser);
   }
 
