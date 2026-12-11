@@ -263,7 +263,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Newspaper className="w-4 h-4" aria-hidden="true" />
-                <span>Notícias Mensais</span>
+                <span>Notícias do Mês</span>
                 <span className={`hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                   activeTab === 'news'
                     ? 'bg-[#086357] text-white'
