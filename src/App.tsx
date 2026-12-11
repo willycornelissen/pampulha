@@ -263,7 +263,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Newspaper className="w-4 h-4" aria-hidden="true" />
-                <span>Notícias</span>
+                <span>Notícias Mensais</span>
                 <span className={`hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                   activeTab === 'news'
                     ? 'bg-[#086357] text-white'
@@ -378,7 +378,7 @@ export const App: React.FC = () => {
                 Informativo &bull; Sede Pampulha
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Últimas Notícias
+                Notícias do Mês
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
                 Confira as últimas notícias, os acontecimentos e os eventos nos quais a Nova Acrópole Pampulha esteve presente.

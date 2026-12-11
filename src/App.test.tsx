@@ -31,15 +31,15 @@ describe('App Principal - Pampulha', () => {
     });
   });
 
-  it('permite navegar para a aba de Notícias e exibe os artigos', async () => {
+  it('permite navegar para a aba de Notícias Mensais e exibe os artigos', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const newsTab = screen.getByRole('button', { name: /notícias/i });
+    const newsTab = screen.getByRole('button', { name: /notícias mensais/i });
     await user.click(newsTab);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /últimas notícias/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /notícias do mês/i })).toBeInTheDocument();
       expect(screen.getByText(/abre novas turmas de filosofia prática/i)).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 2, name: /filosofia para viver/i })).toBeInTheDocument();
     });
@@ -95,17 +95,17 @@ describe('App Principal - Pampulha', () => {
     expect(localStorage.getItem('pampulha_theme')).toBe('dark');
   });
 
-  it('permite alternar entre Acontece na Semana e Notícias através da navegação principal', async () => {
+  it('permite alternar entre Acontece na Semana e Notícias Mensais através da navegação principal', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     expect(screen.getByRole('heading', { level: 1, name: /diário da pampulha/i })).toBeInTheDocument();
 
-    const newsNavBtn = screen.getByRole('button', { name: /notícias/i });
+    const newsNavBtn = screen.getByRole('button', { name: /notícias mensais/i });
     await user.click(newsNavBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /últimas notícias/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /notícias do mês/i })).toBeInTheDocument();
     });
 
     const calendarNavBtn = screen.getByRole('button', { name: /acontece na semana/i });
@@ -128,7 +128,7 @@ describe('App Principal - Pampulha', () => {
     const navButtons = within(mainNav).getAllByRole('button');
     expect(navButtons.map((btn) => btn.textContent?.trim())).toEqual([
       expect.stringMatching(/acontece na semana/i),
-      expect.stringMatching(/notícias/i),
+      expect.stringMatching(/notícias mensais/i),
       expect.stringMatching(/calendário anual/i),
       expect.stringMatching(/aula de apresentação/i),
     ]);
