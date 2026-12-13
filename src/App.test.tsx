@@ -148,7 +148,7 @@ describe('App Principal - Pampulha', () => {
     });
   });
 
-  it('destaca a Aula de Apresentação na capa, abre a landing page e permite inscrição', async () => {
+  it('destaca a Aula de Apresentação na capa, abre a landing page e exibe link externo de inscrição', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -162,14 +162,14 @@ describe('App Principal - Pampulha', () => {
       expect(screen.getByRole('heading', { level: 3, name: /por que estudar filosofia para viver/i })).toBeInTheDocument();
     });
 
-    await user.type(screen.getByLabelText(/nome completo/i), 'Lucas Andrade');
-    await user.type(screen.getByLabelText(/e-mail/i), 'lucas@exemplo.com');
-    await user.type(screen.getByLabelText(/whatsapp/i), '(31) 99876-5432');
-    await user.click(screen.getByRole('button', { name: /confirmar inscrição gratuita/i }));
+    expect(screen.queryByLabelText(/nome completo/i)).not.toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 4, name: /vaga confirmada/i })).toBeInTheDocument();
-    });
+    const registerLink = screen.getByRole('link', { name: /fazer inscrição/i });
+    expect(registerLink).toHaveAttribute(
+      'href',
+      'https://nova-acropole.org.br/agenda/centralbh/curso-filosofia-para-viver-1323/'
+    );
+    expect(registerLink).toHaveAttribute('target', '_blank');
   });
 
   it('oculta o destaque sazonal e o atalho do menu quando desativado no Admin', async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PresentationBanner } from './PresentationBanner';
 import { PresentationLandingPage } from './PresentationLandingPage';
@@ -90,7 +90,6 @@ describe('Componentes da Aula de Apresentação', () => {
         <PresentationLandingPage
           config={DEFAULT_PRESENTATION_CONFIG}
           onBack={handleBack}
-          onSubmitRegistration={vi.fn()}
         />
       );
 
@@ -114,56 +113,24 @@ describe('Componentes da Aula de Apresentação', () => {
       expect(handleBack).toHaveBeenCalledTimes(1);
     });
 
-    it('valida campos obrigatórios e envia inscrição com sucesso', async () => {
-      const user = userEvent.setup();
-      const handleSubmit = vi.fn().mockResolvedValue({
-        registration: {
-          id: 'reg-1',
-          name: 'Ana Paula',
-          email: 'ana@exemplo.com',
-          whatsapp: '(31) 99999-0000',
-          eventDateLabel: DEFAULT_PRESENTATION_CONFIG.dateLabel,
-          createdAt: '2026-11-30T10:00:00Z',
-        },
-        syncedToCloud: false,
-      });
-
+    it('exibe botão de inscrição apontando para a página oficial e sem formulário interno', () => {
       render(
         <PresentationLandingPage
           config={DEFAULT_PRESENTATION_CONFIG}
           onBack={vi.fn()}
-          onSubmitRegistration={handleSubmit}
         />
       );
 
-      await user.click(
-        screen.getByRole('button', { name: /confirmar inscrição gratuita/i })
+      expect(screen.queryByLabelText(/nome completo/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/whatsapp/i)).not.toBeInTheDocument();
+
+      const registerLink = screen.getByRole('link', { name: /fazer inscrição/i });
+      expect(registerLink).toHaveAttribute(
+        'href',
+        'https://nova-acropole.org.br/agenda/centralbh/curso-filosofia-para-viver-1323/'
       );
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        /preencha nome, e-mail válido e whatsapp/i
-      );
-      expect(handleSubmit).not.toHaveBeenCalled();
-
-      await user.type(screen.getByLabelText(/nome completo/i), 'Ana Paula');
-      await user.type(screen.getByLabelText(/e-mail/i), 'ana@exemplo.com');
-      await user.type(screen.getByLabelText(/whatsapp/i), '(31) 99999-0000');
-
-      await user.click(
-        screen.getByRole('button', { name: /confirmar inscrição gratuita/i })
-      );
-
-      await waitFor(() => {
-        expect(
-          screen.getByRole('heading', { name: /vaga confirmada/i })
-        ).toBeInTheDocument();
-      });
-
-      expect(handleSubmit).toHaveBeenCalledWith({
-        name: 'Ana Paula',
-        email: 'ana@exemplo.com',
-        whatsapp: '(31) 99999-0000',
-        eventDateLabel: DEFAULT_PRESENTATION_CONFIG.dateLabel,
-      });
+      expect(registerLink).toHaveAttribute('target', '_blank');
+      expect(registerLink).toHaveAttribute('rel', 'noopener noreferrer');
     });
 
     it('exibe o vídeo de apresentação com poster, fonte mp4 e controle de reprodução', async () => {
@@ -173,7 +140,6 @@ describe('Componentes da Aula de Apresentação', () => {
         <PresentationLandingPage
           config={DEFAULT_PRESENTATION_CONFIG}
           onBack={vi.fn()}
-          onSubmitRegistration={vi.fn()}
         />
       );
 

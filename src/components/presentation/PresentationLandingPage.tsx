@@ -2,17 +2,17 @@ import React, { useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
-  CheckCircle2,
+  ExternalLink,
   Film,
-  Loader2,
   Pause,
   Play,
+  Sparkles,
 } from 'lucide-react';
-import {
-  PresentationConfig,
-  RegistrationSubmitResult,
-} from '../../types/presentation';
+import { PresentationConfig } from '../../types/presentation';
 import { HeroGeometryCanvas } from './HeroGeometryCanvas';
+
+const PRESENTATION_REGISTRATION_URL =
+  'https://nova-acropole.org.br/agenda/centralbh/curso-filosofia-para-viver-1323/';
 
 interface SyllabusTab {
   id: string;
@@ -106,79 +106,17 @@ const PILLARS = [
 interface PresentationLandingPageProps {
   config: PresentationConfig;
   onBack: () => void;
-  onSubmitRegistration: (data: {
-    name: string;
-    email: string;
-    whatsapp: string;
-    eventDateLabel: string;
-  }) => Promise<RegistrationSubmitResult>;
 }
 
 export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = ({
   config,
   onBack,
-  onSubmitRegistration,
 }) => {
   const [activeSyllabusId, setActiveSyllabusId] = useState<string>(
     SYLLABUS_TABS[0]!.id
   );
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedInfo, setSubmittedInfo] = useState<{
-    name: string;
-    email: string;
-  } | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-    const trimmedWhatsapp = whatsapp.trim();
-
-    if (
-      !trimmedName ||
-      !trimmedEmail ||
-      !trimmedEmail.includes('@') ||
-      !trimmedWhatsapp
-    ) {
-      setFormError(
-        'Preencha nome, e-mail válido e WhatsApp para concluir a inscrição.'
-      );
-      return;
-    }
-
-    setFormError(null);
-    setIsSubmitting(true);
-
-    try {
-      await onSubmitRegistration({
-        name: trimmedName,
-        email: trimmedEmail,
-        whatsapp: trimmedWhatsapp,
-        eventDateLabel: config.dateLabel,
-      });
-      setSubmittedInfo({ name: trimmedName, email: trimmedEmail });
-    } catch (err: any) {
-      setFormError(
-        err?.message || 'Não foi possível concluir a inscrição. Tente novamente.'
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleResetForm = () => {
-    setName('');
-    setEmail('');
-    setWhatsapp('');
-    setFormError(null);
-    setSubmittedInfo(null);
-  };
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -531,7 +469,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
         </div>
       </section>
 
-      {/* Seção: Detalhes do Evento e Formulário de Inscrição */}
+      {/* Seção: Detalhes do Evento e Link de Inscrição */}
       <section
         id="lp-inscricao"
         className="relative pt-20 pb-16 px-5 sm:px-8 text-white"
@@ -555,7 +493,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
           </svg>
         </div>
 
-        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-start">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-12 items-center">
           {/* Detalhes do Encontro */}
           <div>
             <p className="text-xl sm:text-2xl font-semibold italic text-[#f39300] mb-1.5">
@@ -601,125 +539,39 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
             </dl>
           </div>
 
-          {/* Formulário de Inscrição */}
-          <div className="p-6 sm:p-8 rounded-xl bg-[#00342e]/75 border border-white/25 shadow-xl">
-            {submittedInfo ? (
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 text-[#f39300]">
-                  <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
-                  <h4 className="text-2xl font-bold">Vaga confirmada</h4>
-                </div>
-                <p className="text-sm sm:text-base text-white/90 leading-relaxed">
-                  {submittedInfo.name}, sua participação presencial na{' '}
-                  {config.locationName} ({config.dateLabel}) está reservada.
-                  Registramos seu e-mail ({submittedInfo.email}) para envio das
-                  orientações do encontro.
-                </p>
-                <div className="pt-2 flex flex-wrap items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={handleResetForm}
-                    className="text-xs font-bold uppercase tracking-widest text-white underline underline-offset-4 hover:text-[#fcd34d] cursor-pointer"
-                  >
-                    Fazer outra inscrição
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="px-4 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Voltar ao Diário da Pampulha
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleSubmit}
-                noValidate
-                className="flex flex-col gap-4"
+          {/* Card de Inscrição Externa */}
+          <div className="p-7 sm:p-9 rounded-[18px_0_18px_18px] bg-[#00342e]/80 border border-white/20 shadow-2xl space-y-5 text-center lg:text-left">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f39300]/15 border border-[#f39300]/40 text-[#fcd34d] text-[11px] font-bold uppercase tracking-[0.16em]">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Inscrição Gratuita</span>
+            </span>
+
+            <div className="space-y-2.5">
+              <h4 className="font-editorial text-2xl sm:text-3xl font-bold text-white leading-tight">
+                Garanta sua vaga
+              </h4>
+              <p className="text-sm sm:text-base text-white/85 leading-relaxed">
+                As inscrições são realizadas diretamente na página oficial da
+                Nova Acrópole. Clique no botão abaixo para reservar o seu lugar.
+              </p>
+            </div>
+
+            <div className="pt-2 space-y-3">
+              <a
+                href={PRESENTATION_REGISTRATION_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2.5 w-full px-6 py-4 rounded-[10px_0_10px_10px] bg-[#f39300] hover:bg-[#fbbf24] text-[#14261c] text-xs sm:text-sm font-bold uppercase tracking-[1.8px] shadow-lg shadow-black/25 transition-all hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#fcd34d]"
               >
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="reg-nome"
-                    className="text-xs sm:text-sm font-semibold text-white"
-                  >
-                    Nome completo
-                  </label>
-                  <input
-                    id="reg-nome"
-                    name="nome"
-                    type="text"
-                    placeholder="Seu nome"
-                    required
-                    autoComplete="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-lg bg-white text-[#14261c] placeholder:text-[#4e5652]/70 border-2 border-transparent focus:border-[#f39300] focus:outline-none text-sm sm:text-base"
-                  />
-                </div>
+                <span>Fazer inscrição</span>
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              </a>
 
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="reg-email"
-                    className="text-xs sm:text-sm font-semibold text-white"
-                  >
-                    E-mail
-                  </label>
-                  <input
-                    id="reg-email"
-                    name="email"
-                    type="email"
-                    placeholder="voce@exemplo.com"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-lg bg-white text-[#14261c] placeholder:text-[#4e5652]/70 border-2 border-transparent focus:border-[#f39300] focus:outline-none text-sm sm:text-base"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="reg-whatsapp"
-                    className="text-xs sm:text-sm font-semibold text-white"
-                  >
-                    WhatsApp
-                  </label>
-                  <input
-                    id="reg-whatsapp"
-                    name="whatsapp"
-                    type="tel"
-                    placeholder="(31) 99999-9999"
-                    required
-                    autoComplete="tel"
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
-                    className="w-full px-3.5 py-3 rounded-lg bg-white text-[#14261c] placeholder:text-[#4e5652]/70 border-2 border-transparent focus:border-[#f39300] focus:outline-none text-sm sm:text-base"
-                  />
-                </div>
-
-                {formError && (
-                  <p role="alert" className="text-xs sm:text-sm text-[#fed7aa]">
-                    {formError}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="mt-1 inline-flex items-center justify-center gap-2 w-full px-6 py-4 rounded-[10px_0_10px_10px] border-2 border-white text-white hover:bg-[#d8d9db] hover:text-[#086357] disabled:opacity-60 text-xs font-bold uppercase tracking-[2px] transition-colors cursor-pointer"
-                >
-                  {isSubmitting && (
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isSubmitting
-                      ? 'Confirmando...'
-                      : 'Confirmar inscrição gratuita'}
-                  </span>
-                </button>
-              </form>
-            )}
+              <p className="text-xs text-white/65">
+                Você será direcionado para o portal oficial da Nova Acrópole em
+                uma nova aba.
+              </p>
+            </div>
           </div>
         </div>
       </section>

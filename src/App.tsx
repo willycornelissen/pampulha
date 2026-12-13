@@ -13,7 +13,6 @@ import { AuthUser } from './types/auth';
 import {
   PresentationConfig,
   PresentationRegistration,
-  RegistrationSubmitResult,
 } from './types/presentation';
 import {
   getEvents,
@@ -31,7 +30,6 @@ import {
   getPresentationConfig,
   savePresentationConfig,
   getRegistrations,
-  submitRegistration,
   deleteRegistration,
 } from './services/presentationService';
 import {
@@ -183,20 +181,6 @@ export const App: React.FC = () => {
   const handleSaveAnnualCalendar = async (months: AnnualCalendarMonth[]) => {
     const saved = await saveAnnualCalendar(months);
     setAnnualCalendarMonths(saved);
-  };
-
-  const handleSubmitRegistration = async (data: {
-    name: string;
-    email: string;
-    whatsapp: string;
-    eventDateLabel: string;
-  }): Promise<RegistrationSubmitResult> => {
-    const result = await submitRegistration(data);
-    if (currentUser) {
-      const updated = await getRegistrations();
-      setRegistrations(updated);
-    }
-    return result;
   };
 
   const handleDeleteRegistration = async (id: string) => {
@@ -399,7 +383,6 @@ export const App: React.FC = () => {
           <PresentationLandingPage
             config={presentationConfig}
             onBack={() => navigateToTab('calendar')}
-            onSubmitRegistration={handleSubmitRegistration}
           />
         )}
 
