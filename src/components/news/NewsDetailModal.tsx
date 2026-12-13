@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Calendar, User } from 'lucide-react';
+import { X, Calendar, User, ExternalLink } from 'lucide-react';
 import { NewsItem, NEWS_CATEGORY_LABELS } from '../../types/news';
 
 interface NewsDetailModalProps {
@@ -102,6 +102,20 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({ news, onClose 
           <div className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-4 pt-2 whitespace-pre-line">
             {news.content}
           </div>
+
+          {news.link && (
+            <div className="pt-2">
+              <a
+                href={news.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#086357] hover:bg-[#009485] text-white text-xs font-bold transition-colors shadow-sm"
+              >
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                <span>Acessar Link</span>
+              </a>
+            </div>
+          )}
         </div>
 
         {/* Rodapé com botão Fechar */}

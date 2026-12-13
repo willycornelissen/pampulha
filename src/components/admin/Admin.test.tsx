@@ -185,10 +185,12 @@ describe('Componentes Administrativos', () => {
       expect(screen.getByRole('heading', { level: 2, name: /nova notícia \/ comunicado/i })).toBeInTheDocument();
 
       const titleInput = screen.getByLabelText(/título da notícia/i);
+      const linkInput = screen.getByLabelText(/link \(opcional\)/i);
       const summaryInput = screen.getByLabelText(/resumo breve/i);
       const contentInput = screen.getByLabelText(/conteúdo completo/i);
 
       await user.type(titleInput, 'Título da Notícia Criada');
+      await user.type(linkInput, 'https://novaacropole.org.br/pampulha');
       await user.type(summaryInput, 'Resumo do post');
       await user.type(contentInput, 'Conteúdo completo da notícia...');
 
@@ -198,6 +200,7 @@ describe('Componentes Administrativos', () => {
       expect(handleSave).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Título da Notícia Criada',
+          link: 'https://novaacropole.org.br/pampulha',
           summary: 'Resumo do post',
         })
       );

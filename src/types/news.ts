@@ -8,6 +8,7 @@ export interface NewsItem {
   category: NewsCategory;
   publishedAt: string; // ISO formato YYYY-MM-DD
   imageUrl?: string;
+  link?: string;
   author?: string;
   isPublished: boolean;
   createdAt: string;

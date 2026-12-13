@@ -22,6 +22,7 @@ export const NewsFormModal: React.FC<NewsFormModalProps> = ({
   const [category, setCategory] = useState<NewsCategory>('filosofia');
   const [publishedAt, setPublishedAt] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [link, setLink] = useState('');
   const [author, setAuthor] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -38,6 +39,7 @@ export const NewsFormModal: React.FC<NewsFormModalProps> = ({
       setCategory(news.category);
       setPublishedAt(news.publishedAt);
       setImageUrl(news.imageUrl || '');
+      setLink(news.link || '');
       setAuthor(news.author || '');
       setIsPublished(news.isPublished);
     } else {
@@ -47,6 +49,7 @@ export const NewsFormModal: React.FC<NewsFormModalProps> = ({
       setCategory('filosofia');
       setPublishedAt(new Date().toISOString().split('T')[0]!);
       setImageUrl('');
+      setLink('');
       setAuthor('Comunicação Pampulha');
       setIsPublished(true);
     }
@@ -114,6 +117,7 @@ export const NewsFormModal: React.FC<NewsFormModalProps> = ({
         category,
         publishedAt,
         imageUrl: imageUrl.trim() || undefined,
+        link: link.trim() || undefined,
         author: author.trim() || undefined,
         isPublished,
       });
@@ -312,6 +316,25 @@ export const NewsFormModal: React.FC<NewsFormModalProps> = ({
                   className="w-full pl-9 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#086357]"
                 />
               </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="news-link-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Link (Opcional)
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <LinkIcon className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <input
+                id="news-link-input"
+                type="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://..."
+                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#086357]"
+              />
             </div>
           </div>
 

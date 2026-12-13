@@ -38,6 +38,21 @@ describe('Componentes de Notícias', () => {
       await user.click(btn);
 
       expect(handleSelect).toHaveBeenCalledWith(mockNewsItem);
+      expect(screen.queryByRole('link', { name: /abrir link/i })).not.toBeInTheDocument();
+    });
+
+    it('renderiza o link em nova janela apenas quando preenchido', () => {
+      const newsWithLink: NewsItem = {
+        ...mockNewsItem,
+        link: 'https://novaacropole.org.br/pampulha',
+      };
+
+      render(<NewsCard news={newsWithLink} onSelect={vi.fn()} />);
+
+      const externalLink = screen.getByRole('link', { name: new RegExp(`abrir link: ${mockNewsItem.title}`, 'i') });
+      expect(externalLink).toHaveAttribute('href', 'https://novaacropole.org.br/pampulha');
+      expect(externalLink).toHaveAttribute('target', '_blank');
+      expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer');
     });
   });
 
@@ -63,9 +78,26 @@ describe('Componentes de Notícias', () => {
       await user.keyboard('{Escape}');
       expect(handleClose).toHaveBeenCalledTimes(2);
 
+      // Não renderiza link quando não preenchido
+      expect(screen.queryByRole('link', { name: /acessar link/i })).not.toBeInTheDocument();
+
       // Não renderiza nada se news for null
       rerender(<NewsDetailModal news={null} onClose={handleClose} />);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('exibe o botão de link em nova janela quando a notícia possui link', () => {
+      const newsWithLink: NewsItem = {
+        ...mockNewsItem,
+        link: 'https://novaacropole.org.br/evento',
+      };
+
+      render(<NewsDetailModal news={newsWithLink} onClose={vi.fn()} />);
+
+      const externalLink = screen.getByRole('link', { name: /acessar link/i });
+      expect(externalLink).toHaveAttribute('href', 'https://novaacropole.org.br/evento');
+      expect(externalLink).toHaveAttribute('target', '_blank');
+      expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer');
     });
   });
 

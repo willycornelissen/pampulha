@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, User, Newspaper, ArrowRight } from 'lucide-react';
+import { Calendar, User, Newspaper, ArrowRight, ExternalLink } from 'lucide-react';
 import { NewsItem, NEWS_CATEGORY_LABELS, NewsCategory } from '../../types/news';
 
 interface NewsCardProps {
@@ -79,15 +79,30 @@ export const NewsCard: React.FC<NewsCardProps> = ({ news, onSelect }) => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onSelect(news)}
-          aria-label={`Ler notícia completa: ${news.title}`}
-          className="inline-flex items-center gap-2 text-xs font-bold text-[#086357] dark:text-[#2dd4bf] hover:text-[#009485] dark:hover:text-[#5eead4] pt-2 transition-colors focus:outline-none focus:underline"
-        >
-          <span>Ler Notícia Completa</span>
-          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
-        </button>
+        <div className="flex items-center justify-between gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => onSelect(news)}
+            aria-label={`Ler notícia completa: ${news.title}`}
+            className="inline-flex items-center gap-2 text-xs font-bold text-[#086357] dark:text-[#2dd4bf] hover:text-[#009485] dark:hover:text-[#5eead4] transition-colors focus:outline-none focus:underline"
+          >
+            <span>Ler Notícia Completa</span>
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+          </button>
+
+          {news.link && (
+            <a
+              href={news.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Abrir link: ${news.title}`}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#086357] dark:hover:text-[#2dd4bf] transition-colors focus:outline-none focus:underline"
+            >
+              <span>Acessar Link</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          )}
+        </div>
       </div>
     </article>
   );
