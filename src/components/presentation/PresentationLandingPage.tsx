@@ -314,7 +314,7 @@ export const PresentationLandingPage: React.FC<PresentationLandingPageProps> = (
                 </span>
                 <span>{config.locationName}</span>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium tabular-nums text-white/90">
-                  0:48
+                  0:42
                 </span>
               </div>
 
