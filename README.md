@@ -2,7 +2,7 @@
 
 Aplicação Web (SPA em React 19 + TypeScript + Vite + Tailwind CSS) da **Nova Acrópole Pampulha**, hospedada no **Firebase Hosting** e sustentada pelo **Google Firebase (Cloud Firestore + Firebase Authentication)**.
 
-O projeto permite a consulta pública e imediata do **calendário de atividades** (em lista cronológica) e das **últimas notícias**, além de oferecer um **painel administrativo autenticado** para cadastro, edição e exclusão de eventos e comunicados.
+O projeto permite a consulta pública e imediata do **calendário semanal de atividades** (**Acontece na Semana**), das **Notícias do Mês**, do **Calendário Anual** e da página da **Aula de Apresentação** (com formulário de inscrição), além de oferecer um **painel administrativo autenticado** para cadastro, edição e exclusão de conteúdos.
 
 ---
 
@@ -13,7 +13,7 @@ O projeto permite a consulta pública e imediata do **calendário de atividades*
 - **Console do Projeto Firebase**: [nova-acropole-pampulha](https://console.firebase.google.com/project/nova-acropole-pampulha)
 - **Repositório GitHub**: [willycornelissen/pampulha](https://github.com/willycornelissen/pampulha)
 
-> **Acesso Administrativo**: Clique em **Admin** no menu principal da aplicação para autenticar com uma conta cadastrada no Firebase Authentication (ou utilize o modo local de demonstração caso as variáveis `VITE_FIREBASE_*` não estejam definidas).
+> **Acesso Administrativo**: Clique em **Admin** no rodapé da aplicação para autenticar com uma conta cadastrada no Firebase Authentication (ou utilize o modo local de demonstração caso as variáveis `VITE_FIREBASE_*` não estejam definidas).
 >
 > **PWA (Aplicativo Instalável)**: A aplicação possui `manifest.webmanifest` e Service Worker (`sw.js`), podendo ser instalada diretamente pela opção *"Instalar aplicativo"* / *"Adicionar à tela inicial"* no navegador (Android, iOS e Desktop).
 
@@ -21,23 +21,32 @@ O projeto permite a consulta pública e imediata do **calendário de atividades*
 
 ## 🚀 Principais Funcionalidades
 
-1. **Calendário em Lista Cronológica**:
-   - Visualização cronológica crescente de palestras abertas, aulas inaugurais, eventos culturais e mutirões de voluntariado.
+1. **Acontece na Semana (Calendário em Lista Cronológica)**:
+   - Visualização cronológica crescente de palestras abertas, aulas do Curso de Filosofia, eventos culturais e ações de voluntariado.
    - Detalhes visíveis diretamente no item (dia, mês, horário, título, palestrante, local e entrada gratuita).
    - Filtros dinâmicos por categoria e busca textual em tempo real.
    - Botão direto para inscrição e contato via WhatsApp ou link externo.
    - Identificação visual para eventos de "Hoje".
 
-2. **Feed de Últimas Notícias**:
+2. **Notícias do Mês**:
    - Lista e grade responsiva das publicações e artigos da sede Pampulha.
    - Visualização detalhada de cada artigo via modal acessível (com suporte a tecla `Esc` e controle de foco).
 
-3. **Painel de Gestão Administrativa**:
-   - Acesso seguro via Firebase Authentication.
-   - CRUD completo de Eventos do Calendário.
-   - CRUD completo de Notícias (com compressão automática de imagens no navegador).
+3. **Calendário Anual**:
+   - Visão consolidada mês a mês da programação anual da sede, com links diretos para os eventos e atividades de cada mês.
 
-4. **Modo Híbrido & Resiliência (Zero Config para Demonstração)**:
+4. **Aula de Apresentação**:
+   - Página dedicada (acessível pela aba **Aula de Apresentação**, pelo banner de destaque ou via `/apresentacao` / `#apresentacao`) com vídeo de apresentação (**Convite**) e formulário público de inscrição.
+
+5. **Painel de Gestão Administrativa**:
+   - Acesso seguro via Firebase Authentication (botão **Admin** no rodapé).
+   - CRUD completo de Eventos do Calendário (**Acontece na Semana**).
+   - CRUD completo de Notícias (**Notícias do Mês**, com compressão automática de imagens no navegador).
+   - Aba **Gerenciar Calendário** para editar os links mensais do Calendário Anual.
+   - Aba da **Aula de Apresentação** para configurar textos/visibilidade e gerenciar as inscrições recebidas.
+   - Ferramentas de sincronização e backup (publicação de dados locais para o Firestore, exportação e importação).
+
+6. **Modo Híbrido & Resiliência (Zero Config para Demonstração)**:
    - Se as variáveis `VITE_FIREBASE_*` não estiverem configuradas, a aplicação opera automaticamente com persistência em `localStorage` e dados iniciais de demonstração, permitindo testes locais e preview sem dependência de credenciais externas.
    - Sincronização automática com o Cloud Firestore quando as credenciais da nuvem estiverem conectadas.
 
@@ -90,7 +99,7 @@ firebase apps:sdkconfig WEB --project nova-acropole-pampulha
 
 ## 🚀 Deploy no Firebase Hosting
 
-A configuração do Firebase Hosting está definida em [`firebase.json`](./firebase.json) (site `pampulha`) e [`.firebaserc`](./.firebaserc) (projeto `nova-acropole-pampulha`), apontando para o diretório de build `dist/` do Vite com suporte a SPA (*rewrite* de `**` para `/index.html`) e cabeçalhos de cache otimizados para PWA (`sw.js`, `manifest.webmanifest` e `assets/**`).
+A configuração do Firebase Hosting e do Firestore está definida em [`firebase.json`](./firebase.json) (site `pampulha` e regras em [`firestore.rules`](./firestore.rules)) e [`.firebaserc`](./.firebaserc) (projeto `nova-acropole-pampulha`), apontando para o diretório de build `dist/` do Vite com suporte a SPA (*rewrite* de `**` para `/index.html`) e cabeçalhos de cache otimizados para PWA (`sw.js`, `manifest.webmanifest` e `assets/**`).
 
 > **Nota sobre o Projeto vs. Site**: Como o ID de um projeto Firebase (`nova-acropole-pampulha`) não pode ser renomeado após a criação, a aplicação utiliza o **site de Hosting `pampulha`** dentro do projeto `nova-acropole-pampulha`, garantindo as URLs `pampulha.web.app` / `pampulha.firebaseapp.com` mantendo intactos o Firestore, Authentication e Storage existentes.
 
@@ -106,7 +115,7 @@ A configuração do Firebase Hosting está definida em [`firebase.json`](./fireb
    npm test
    npm run deploy
    ```
-   *(O script `npm run deploy` executa `npm run build && firebase deploy --only hosting`.)*
+   *(O script `npm run deploy` executa `npm run build && firebase deploy --only hosting`. Para atualizar também as regras do Firestore, execute `firebase deploy --only firestore:rules`.)*
 
 4. Para testar alterações em um canal temporário de pré-visualização antes de publicar em produção:
    ```bash
@@ -170,7 +179,7 @@ Este projeto foi construído e refinado através de desenvolvimento em par (*pai
 | **Operações do Agente** | 706 operações automatizadas |
 | **Total de Tokens Processados** | ~95,47 milhões (90,59M em *prompt cache*) |
 | **Tokens de Saída (Código gerado)** | 401.753 tokens |
-| **Testes Unitários Automatizados** | 59 testes iniciais (suíte atual expandida para 65 testes) |
+| **Testes Unitários Automatizados** | 59 testes iniciais (suíte expandida continuamente com novos módulos) |
 
 Para ver o relatório completo com a linha do tempo detalhada e a divisão por etapas, consulte [`docs/METRICAS_DESENVOLVIMENTO.md`](./docs/METRICAS_DESENVOLVIMENTO.md).
 
