@@ -122,15 +122,17 @@ describe('App Principal - Pampulha', () => {
 
     const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
     await waitFor(() => {
-      expect(within(mainNav).getByRole('button', { name: /aula de apresentação/i })).toBeInTheDocument();
+      expect(within(mainNav).getByRole('button', { name: /^links$/i })).toBeInTheDocument();
     });
+
+    expect(within(mainNav).queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
 
     const navButtons = within(mainNav).getAllByRole('button');
     expect(navButtons.map((btn) => btn.textContent?.trim())).toEqual([
       expect.stringMatching(/acontece na semana/i),
       expect.stringMatching(/notícias do mês/i),
       expect.stringMatching(/calendário anual/i),
-      expect.stringMatching(/aula de apresentação/i),
+      expect.stringMatching(/^links$/i),
     ]);
 
     const footer = screen.getByRole('contentinfo');
@@ -146,6 +148,27 @@ describe('App Principal - Pampulha', () => {
       expect(screen.queryByText(/como desenvolver a força interior/i)).not.toBeInTheDocument();
       expect(screen.queryByRole('group', { name: /filtrar/i })).not.toBeInTheDocument();
     });
+  });
+
+  it('permite navegar para a aba Links e exibe os cards Bússola Estóica e Diário de Castália', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
+    const linksBtn = within(mainNav).getByRole('button', { name: /^links$/i });
+    await user.click(linksBtn);
+
+    await waitFor(() => {
+      expect(linksBtn).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('heading', { level: 2, name: /^links$/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /diário da pampulha/i })).toBeInTheDocument();
+    });
+
+    const bussolaLink = screen.getByRole('link', { name: /acessar link: bússola estóica/i });
+    expect(bussolaLink).toHaveAttribute('href', 'https://bussola-estoica.web.app');
+
+    const castaliaLink = screen.getByRole('link', { name: /acessar link: diário de castália/i });
+    expect(castaliaLink).toHaveAttribute('href', 'https://castalia.web.app');
   });
 
   it('destaca a Aula de Apresentação na capa, abre a landing page e exibe link externo de inscrição', async () => {
@@ -172,13 +195,15 @@ describe('App Principal - Pampulha', () => {
     expect(registerLink).toHaveAttribute('target', '_blank');
   });
 
-  it('oculta o destaque sazonal e o atalho do menu quando desativado no Admin', async () => {
+  it('oculta o banner de destaque sazonal quando desativado no Admin mantendo o botão Links no cabeçalho', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
     await waitFor(() => {
-      expect(within(mainNav).getByRole('button', { name: /aula de apresentação/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /filosofia para viver/i })).toBeInTheDocument();
+      expect(within(mainNav).getByRole('button', { name: /^links$/i })).toBeInTheDocument();
+      expect(within(mainNav).queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
     });
 
     // Entrar no Admin
@@ -199,7 +224,7 @@ describe('App Principal - Pampulha', () => {
     await user.click(within(mainNav).getByRole('button', { name: /acontece na semana/i }));
 
     await waitFor(() => {
-      expect(within(mainNav).queryByRole('button', { name: /aula de apresentação/i })).not.toBeInTheDocument();
+      expect(within(mainNav).getByRole('button', { name: /^links$/i })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 2, name: /filosofia para viver/i })).not.toBeInTheDocument();
     });
   });

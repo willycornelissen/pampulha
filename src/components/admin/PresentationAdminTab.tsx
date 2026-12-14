@@ -160,13 +160,13 @@ export const PresentationAdminTab: React.FC<PresentationAdminTabProps> = ({
               }`}
             >
               {formState.isActive
-                ? 'Visível na Capa e Menu'
+                ? 'Visível no Banner da Capa'
                 : 'Oculto (Fora de Temporada)'}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
             Ative esta chave apenas nas épocas de abertura de nova turma (2 a 3
-            vezes ao ano). Quando desligada, a manchete e o atalho somem
+            vezes ao ano). Quando desligada, o banner de divulgação some
             automaticamente da tela inicial.
           </p>
         </div>

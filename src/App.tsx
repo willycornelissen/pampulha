@@ -6,6 +6,7 @@ import {
   Lock,
   Sparkles,
   MapPin,
+  Link2,
 } from 'lucide-react';
 import { PampulhaEvent, EventFilterOptions } from './types/event';
 import { NewsItem } from './types/news';
@@ -56,9 +57,10 @@ import { ThemeToggle } from './components/common/ThemeToggle';
 import { DiarioMasthead } from './components/common/DiarioMasthead';
 import { PresentationBanner } from './components/presentation/PresentationBanner';
 import { PresentationLandingPage } from './components/presentation/PresentationLandingPage';
+import { LinksView } from './components/links/LinksView';
 import { useTheme } from './hooks/useTheme';
 
-type ActiveTab = 'calendar' | 'news' | 'annual-calendar' | 'presentation' | 'admin';
+type ActiveTab = 'calendar' | 'news' | 'annual-calendar' | 'links' | 'presentation' | 'admin';
 
 const getInitialTab = (): ActiveTab => {
   if (typeof window !== 'undefined') {
@@ -66,6 +68,9 @@ const getInitialTab = (): ActiveTab => {
     const hash = window.location.hash.toLowerCase();
     if (path === '/apresentacao' || hash === '#apresentacao') {
       return 'presentation';
+    }
+    if (path === '/links' || hash === '#links') {
+      return 'links';
     }
   }
   return 'calendar';
@@ -271,22 +276,19 @@ export const App: React.FC = () => {
                 <span>Calendário Anual</span>
               </button>
 
-              {presentationConfig.isActive && (
-                <button
-                  type="button"
-                  onClick={() => navigateToTab('presentation')}
-                  aria-pressed={activeTab === 'presentation'}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                    activeTab === 'presentation'
-                      ? 'bg-[#f39300] text-[#14261c] shadow-md font-bold'
-                      : 'bg-[#f39300]/15 text-[#fcd34d] border border-[#f39300]/45 hover:bg-[#f39300] hover:text-[#14261c]'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Aula de Apresentação</span>
-                  <span className="sm:hidden">Aula</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => navigateToTab('links')}
+                aria-pressed={activeTab === 'links'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                  activeTab === 'links'
+                    ? 'bg-white text-[#086357] shadow-md font-bold'
+                    : 'text-white/85 hover:text-[#f39300] hover:bg-white/10'
+                }`}
+              >
+                <Link2 className="w-4 h-4" aria-hidden="true" />
+                <span>Links</span>
+              </button>
             </nav>
 
             <div className="h-6 w-px bg-white/20 hidden sm:block" aria-hidden="true" />
@@ -377,6 +379,9 @@ export const App: React.FC = () => {
         {activeTab === 'annual-calendar' && (
           <AnnualCalendarView months={annualCalendarMonths} />
         )}
+
+        {/* Visualização de Links */}
+        {activeTab === 'links' && <LinksView />}
 
         {/* Visualização da Landing Page: Aula de Apresentação */}
         {activeTab === 'presentation' && (
