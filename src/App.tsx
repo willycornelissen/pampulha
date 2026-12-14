@@ -41,6 +41,11 @@ import {
   getAnnualCalendar,
   saveAnnualCalendar,
 } from './services/annualCalendarService';
+import { CURATED_LINKS, CuratedLink } from './data/curatedLinks';
+import {
+  getCuratedLinks,
+  saveCuratedLinks,
+} from './services/linksService';
 import {
   getCurrentUser,
   logoutUser,
@@ -84,6 +89,7 @@ export const App: React.FC = () => {
   const [annualCalendarMonths, setAnnualCalendarMonths] = useState<AnnualCalendarMonth[]>(
     ANNUAL_CALENDAR_MONTHS
   );
+  const [curatedLinks, setCuratedLinks] = useState<CuratedLink[]>(CURATED_LINKS);
   const [presentationConfig, setPresentationConfig] = useState<PresentationConfig>(
     DEFAULT_PRESENTATION_CONFIG
   );
@@ -106,16 +112,18 @@ export const App: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [fetchedEvents, fetchedNews, fetchedPresentationConfig, fetchedAnnualCalendar] = await Promise.all([
+      const [fetchedEvents, fetchedNews, fetchedPresentationConfig, fetchedAnnualCalendar, fetchedCuratedLinks] = await Promise.all([
         getEvents(),
         getNews(),
         getPresentationConfig(),
         getAnnualCalendar(),
+        getCuratedLinks(),
       ]);
       setEvents(fetchedEvents);
       setNews(fetchedNews);
       setPresentationConfig(fetchedPresentationConfig);
       setAnnualCalendarMonths(fetchedAnnualCalendar);
+      setCuratedLinks(fetchedCuratedLinks);
     } catch (err) {
       console.error('Erro ao carregar dados:', err);
     } finally {
@@ -186,6 +194,11 @@ export const App: React.FC = () => {
   const handleSaveAnnualCalendar = async (months: AnnualCalendarMonth[]) => {
     const saved = await saveAnnualCalendar(months);
     setAnnualCalendarMonths(saved);
+  };
+
+  const handleSaveCuratedLinks = async (links: CuratedLink[]) => {
+    const saved = await saveCuratedLinks(links);
+    setCuratedLinks(saved);
   };
 
   const handleDeleteRegistration = async (id: string) => {
@@ -381,7 +394,7 @@ export const App: React.FC = () => {
         )}
 
         {/* Visualização de Links */}
-        {activeTab === 'links' && <LinksView />}
+        {activeTab === 'links' && <LinksView links={curatedLinks} />}
 
         {/* Visualização da Landing Page: Aula de Apresentação */}
         {activeTab === 'presentation' && (
@@ -400,6 +413,7 @@ export const App: React.FC = () => {
                 events={events}
                 news={news}
                 annualCalendarMonths={annualCalendarMonths}
+                curatedLinks={curatedLinks}
                 presentationConfig={presentationConfig}
                 registrations={registrations}
                 onSaveEvent={handleSaveEvent}
@@ -407,6 +421,7 @@ export const App: React.FC = () => {
                 onSaveNews={handleSaveNews}
                 onDeleteNews={handleDeleteNews}
                 onSaveAnnualCalendar={handleSaveAnnualCalendar}
+                onSaveCuratedLinks={handleSaveCuratedLinks}
                 onSavePresentationConfig={handleSavePresentationConfig}
                 onDeleteRegistration={handleDeleteRegistration}
                 onOpenPresentation={() => navigateToTab('presentation')}

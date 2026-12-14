@@ -5,12 +5,14 @@ import { AdminLoginModal } from './AdminLoginModal';
 import { AdminDashboard } from './AdminDashboard';
 import { EventFormModal } from './EventFormModal';
 import { NewsFormModal } from './NewsFormModal';
+import { LinkFormModal } from './LinkFormModal';
 import { AuthUser } from '../../types/auth';
 import { PampulhaEvent } from '../../types/event';
 import { NewsItem } from '../../types/news';
 import { PresentationRegistration } from '../../types/presentation';
 import { DEFAULT_PRESENTATION_CONFIG } from '../../services/presentationService';
 import { ANNUAL_CALENDAR_MONTHS } from '../../data/annualCalendar';
+import { CURATED_LINKS } from '../../data/curatedLinks';
 
 const mockUser: AuthUser = {
   uid: 'usr-1',
@@ -285,6 +287,93 @@ describe('Componentes Administrativos', () => {
           imageUrl: expect.stringContaining('data:image/'),
         })
       );
+    });
+  });
+
+  describe('LinkFormModal', () => {
+    it('permite criar um novo link preenchendo os campos obrigatórios', async () => {
+      const user = userEvent.setup();
+      const handleSave = vi.fn().mockResolvedValue(undefined);
+      const handleClose = vi.fn();
+
+      render(
+        <LinkFormModal
+          isOpen={true}
+          link={null}
+          onClose={handleClose}
+          onSave={handleSave}
+        />
+      );
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: /novo link selecionado/i })
+      ).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText(/título do link/i), 'Biblioteca Virtual');
+      await user.type(
+        screen.getByLabelText(/url do link/i),
+        'https://www.biblioteca.acropolis.org.br/'
+      );
+      await user.selectOptions(screen.getByLabelText(/categoria/i), 'cultura');
+      await user.selectOptions(screen.getByLabelText(/ícone de destaque/i), 'book-open');
+      await user.type(
+        screen.getByLabelText(/resumo breve/i),
+        'Acervo de livros e artigos clássicos.'
+      );
+
+      await user.click(screen.getByRole('button', { name: /salvar link/i }));
+
+      expect(handleSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Biblioteca Virtual',
+          url: 'https://www.biblioteca.acropolis.org.br/',
+          displayUrl: 'biblioteca.acropolis.org.br',
+          category: 'cultura',
+          categoryLabel: 'Cultura',
+          icon: 'book-open',
+          summary: 'Acervo de livros e artigos clássicos.',
+        })
+      );
+      expect(handleClose).toHaveBeenCalled();
+    });
+
+    it('valida URL sem protocolo http/https e permite editar link existente', async () => {
+      const user = userEvent.setup();
+      const handleSave = vi.fn().mockResolvedValue(undefined);
+      const handleClose = vi.fn();
+
+      render(
+        <LinkFormModal
+          isOpen={true}
+          link={CURATED_LINKS[0]!}
+          onClose={handleClose}
+          onSave={handleSave}
+        />
+      );
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: /editar link/i })
+      ).toBeInTheDocument();
+
+      const urlInput = screen.getByLabelText(/url do link/i);
+      await user.clear(urlInput);
+      await user.type(urlInput, 'ftp://invalido.com');
+      await user.click(screen.getByRole('button', { name: /salvar link/i }));
+
+      expect(handleSave).not.toHaveBeenCalled();
+
+      await user.clear(urlInput);
+      await user.type(urlInput, 'https://bussola-estoica.web.app/diario');
+      await user.click(screen.getByRole('button', { name: /salvar link/i }));
+
+      expect(handleSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: CURATED_LINKS[0]!.id,
+          url: 'https://bussola-estoica.web.app/diario',
+          displayUrl: 'bussola-estoica.web.app/diario',
+        })
+      );
+      expect(handleClose).toHaveBeenCalled();
     });
   });
 
@@ -571,6 +660,125 @@ describe('Componentes Administrativos', () => {
 
       expect(screen.getByRole('status')).toHaveTextContent(/permission_denied/i);
       expect(screen.getByText(/match \/annual_calendar\/\{docId\}/i)).toBeInTheDocument();
+
+      confirmSpy.mockRestore();
+    });
+
+    it('exibe a aba Gerenciar Links após Gerenciar Calendário e permite adicionar, editar e excluir links', async () => {
+      const user = userEvent.setup();
+      const handleSaveCuratedLinks = vi.fn().mockResolvedValue(undefined);
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      render(
+        <AdminDashboard
+          user={mockUser}
+          events={[mockEvent]}
+          news={[mockNews]}
+          annualCalendarMonths={ANNUAL_CALENDAR_MONTHS}
+          curatedLinks={CURATED_LINKS}
+          onSaveEvent={vi.fn()}
+          onDeleteEvent={vi.fn()}
+          onSaveNews={vi.fn()}
+          onDeleteNews={vi.fn()}
+          onSaveCuratedLinks={handleSaveCuratedLinks}
+          onLogout={vi.fn()}
+        />
+      );
+
+      const annualBtn = screen.getByRole('button', { name: /gerenciar calendário/i });
+      const linksBtn = screen.getByRole('button', { name: /gerenciar links/i });
+      const seasonalBtn = screen.getByRole('button', { name: /destaque sazonal/i });
+
+      expect(
+        annualBtn.compareDocumentPosition(linksBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(
+        linksBtn.compareDocumentPosition(seasonalBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+
+      await user.click(linksBtn);
+      expect(screen.getByText('Bússola Estóica')).toBeInTheDocument();
+      expect(screen.getByText('Diário de Castália')).toBeInTheDocument();
+
+      // Adicionar novo link
+      await user.click(screen.getByRole('button', { name: /adicionar novo link/i }));
+      await user.type(screen.getByLabelText(/título do link/i), 'Revista Esfinge');
+      await user.type(screen.getByLabelText(/url do link/i), 'https://revistaesfinge.com');
+      await user.type(screen.getByLabelText(/resumo breve/i), 'Artigos filosóficos e culturais.');
+      await user.click(screen.getByRole('button', { name: /salvar link/i }));
+
+      expect(handleSaveCuratedLinks).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({ title: 'Bússola Estóica' }),
+          expect.objectContaining({ title: 'Diário de Castália' }),
+          expect.objectContaining({
+            title: 'Revista Esfinge',
+            url: 'https://revistaesfinge.com',
+            displayUrl: 'revistaesfinge.com',
+          }),
+        ])
+      );
+
+      // Editar link existente
+      await user.click(
+        screen.getByRole('button', { name: /editar link: bússola estóica/i })
+      );
+      const titleInput = screen.getByLabelText(/título do link/i);
+      await user.clear(titleInput);
+      await user.type(titleInput, 'Bússola Estóica Atualizada');
+      await user.click(screen.getByRole('button', { name: /salvar link/i }));
+
+      expect(handleSaveCuratedLinks).toHaveBeenLastCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: 'bussola-estoica',
+            title: 'Bússola Estóica Atualizada',
+          }),
+        ])
+      );
+
+      // Excluir link
+      await user.click(
+        screen.getByRole('button', { name: /excluir link: diário de castália/i })
+      );
+      expect(handleSaveCuratedLinks).toHaveBeenLastCalledWith([
+        expect.objectContaining({ id: 'bussola-estoica' }),
+      ]);
+
+      confirmSpy.mockRestore();
+    });
+
+    it('exibe instruções de regras do Firestore quando ocorre erro PERMISSION_DENIED em Gerenciar Links', async () => {
+      const user = userEvent.setup();
+      const handleSaveCuratedLinks = vi
+        .fn()
+        .mockRejectedValue(
+          new Error('Permissão negada no Firestore (PERMISSION_DENIED).')
+        );
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+      render(
+        <AdminDashboard
+          user={mockUser}
+          events={[mockEvent]}
+          news={[mockNews]}
+          curatedLinks={CURATED_LINKS}
+          onSaveEvent={vi.fn()}
+          onDeleteEvent={vi.fn()}
+          onSaveNews={vi.fn()}
+          onDeleteNews={vi.fn()}
+          onSaveCuratedLinks={handleSaveCuratedLinks}
+          onLogout={vi.fn()}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /gerenciar links/i }));
+      await user.click(
+        screen.getByRole('button', { name: /excluir link: bússola estóica/i })
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent(/permission_denied/i);
+      expect(screen.getByText(/match \/curated_links\/\{docId\}/i)).toBeInTheDocument();
 
       confirmSpy.mockRestore();
     });

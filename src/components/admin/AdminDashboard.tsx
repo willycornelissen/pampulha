@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   Loader2,
   Sparkles,
+  Link2,
+  ExternalLink,
 } from 'lucide-react';
 import { collection, doc, setDoc, getDocs, query, limit } from 'firebase/firestore';
 import { AuthUser } from '../../types/auth';
@@ -28,15 +30,19 @@ import {
 import {
   DEFAULT_PRESENTATION_CONFIG,
   savePresentationConfig,
+  isFirestorePermissionError,
 } from '../../services/presentationService';
 import {
   ANNUAL_CALENDAR_MONTHS,
   AnnualCalendarMonth,
 } from '../../data/annualCalendar';
 import { saveAnnualCalendar } from '../../services/annualCalendarService';
+import { CURATED_LINKS, CuratedLink } from '../../data/curatedLinks';
+import { saveCuratedLinks } from '../../services/linksService';
 import { isFirebaseConfigured, getFirestoreDb } from '../../services/firebase';
 import { EventFormModal } from './EventFormModal';
 import { NewsFormModal } from './NewsFormModal';
+import { LinkFormModal } from './LinkFormModal';
 import { PresentationAdminTab } from './PresentationAdminTab';
 import { AnnualCalendarAdminTab } from './AnnualCalendarAdminTab';
 
@@ -45,6 +51,7 @@ interface AdminDashboardProps {
   events: PampulhaEvent[];
   news: NewsItem[];
   annualCalendarMonths?: AnnualCalendarMonth[];
+  curatedLinks?: CuratedLink[];
   presentationConfig?: PresentationConfig;
   registrations?: PresentationRegistration[];
   onSaveEvent: (data: Partial<PampulhaEvent> & Omit<PampulhaEvent, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
@@ -52,6 +59,7 @@ interface AdminDashboardProps {
   onSaveNews: (data: Partial<NewsItem> & Omit<NewsItem, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   onDeleteNews: (id: string) => Promise<void>;
   onSaveAnnualCalendar?: (months: AnnualCalendarMonth[]) => Promise<void>;
+  onSaveCuratedLinks?: (links: CuratedLink[]) => Promise<void>;
   onSavePresentationConfig?: (data: Omit<PresentationConfig, 'id' | 'updatedAt'>) => Promise<void>;
   onDeleteRegistration?: (id: string) => Promise<void>;
   onOpenPresentation?: () => void;
@@ -63,6 +71,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   events,
   news,
   annualCalendarMonths = ANNUAL_CALENDAR_MONTHS,
+  curatedLinks = CURATED_LINKS,
   presentationConfig = DEFAULT_PRESENTATION_CONFIG,
   registrations = [],
   onSaveEvent,
@@ -70,12 +79,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onSaveNews,
   onDeleteNews,
   onSaveAnnualCalendar = async () => {},
+  onSaveCuratedLinks = async () => {},
   onSavePresentationConfig = async () => {},
   onDeleteRegistration = async () => {},
   onOpenPresentation,
   onLogout,
 }) => {
-  const [activeTab, setActiveTab] = useState<'events' | 'news' | 'annual-calendar' | 'presentation'>('events');
+  const [activeTab, setActiveTab] = useState<'events' | 'news' | 'annual-calendar' | 'links' | 'presentation'>('events');
   const totalAnnualEvents = annualCalendarMonths.reduce(
     (sum, month) => sum + month.events.length,
     0
@@ -85,6 +95,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const [editingNews, setEditingNews] = useState<NewsItem | null>(null);
   const [isNewsModalOpen, setIsNewsModalOpen] = useState(false);
+
+  const [editingLink, setEditingLink] = useState<CuratedLink | null>(null);
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+  const [linksFeedback, setLinksFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+    isPermission?: boolean;
+  } | null>(null);
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -150,6 +168,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
       await savePresentationConfig(presentationConfig);
       await saveAnnualCalendar(annualCalendarMonths);
+      await saveCuratedLinks(curatedLinks);
       setFirestorePermissionDenied(false);
       setSyncFeedback({
         type: 'success',
@@ -209,13 +228,91 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
+  const handleCreateLink = () => {
+    setEditingLink(null);
+    setIsLinkModalOpen(true);
+  };
+
+  const handleEditLink = (item: CuratedLink) => {
+    setEditingLink(item);
+    setIsLinkModalOpen(true);
+  };
+
+  const handleSaveLinkItem = async (
+    data: Omit<CuratedLink, 'id'> & { id?: string }
+  ) => {
+    const newId =
+      data.id ||
+      `link-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const savedItem: CuratedLink = {
+      id: newId,
+      title: data.title,
+      summary: data.summary,
+      url: data.url,
+      displayUrl: data.displayUrl,
+      category: data.category,
+      categoryLabel: data.categoryLabel,
+      ...(data.icon ? { icon: data.icon } : {}),
+      ...(data.imageUrl ? { imageUrl: data.imageUrl } : {}),
+    };
+
+    const nextLinks = data.id
+      ? curatedLinks.map((item) => (item.id === data.id ? savedItem : item))
+      : [...curatedLinks, savedItem];
+
+    setLinksFeedback(null);
+    try {
+      await onSaveCuratedLinks(nextLinks);
+      setLinksFeedback({
+        type: 'success',
+        message: data.id
+          ? `Link "${savedItem.title}" atualizado com sucesso.`
+          : `Link "${savedItem.title}" adicionado com sucesso.`,
+      });
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Erro ao salvar link.';
+      if (isFirestorePermissionError(err)) {
+        setLinksFeedback({ type: 'error', message: msg, isPermission: true });
+      }
+      throw err;
+    }
+  };
+
+  const handleDeleteLinkClick = async (item: CuratedLink) => {
+    if (
+      !window.confirm(`Tem certeza que deseja excluir o link "${item.title}"?`)
+    ) {
+      return;
+    }
+
+    const nextLinks = curatedLinks.filter((link) => link.id !== item.id);
+    setLinksFeedback(null);
+    try {
+      await onSaveCuratedLinks(nextLinks);
+      setLinksFeedback({
+        type: 'success',
+        message: `Link "${item.title}" excluído com sucesso.`,
+      });
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Erro ao excluir link.';
+      setLinksFeedback({
+        type: 'error',
+        message: msg,
+        isPermission: isFirestorePermissionError(err),
+      });
+    }
+  };
+
   const handleExportData = () => {
     const backup = {
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
       events,
       news,
       annualCalendarMonths,
+      curatedLinks,
       presentationConfig,
       registrations,
     };
@@ -245,6 +342,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         if (Array.isArray(data.annualCalendarMonths)) {
           localStorage.setItem('pampulha_annual_calendar', JSON.stringify(data.annualCalendarMonths));
+        }
+        if (Array.isArray(data.curatedLinks)) {
+          localStorage.setItem('pampulha_curated_links', JSON.stringify(data.curatedLinks));
         }
         if (data.presentationConfig && typeof data.presentationConfig === 'object') {
           localStorage.setItem('pampulha_presentation_config', JSON.stringify(data.presentationConfig));
@@ -428,6 +528,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           <button
             type="button"
+            onClick={() => setActiveTab('links')}
+            aria-pressed={activeTab === 'links'}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'links'
+                ? 'bg-[#086357] text-white shadow-lg shadow-[#086357]/20'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-[#086357] dark:hover:text-white border border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <Link2 className="w-4 h-4" aria-hidden="true" />
+            <span>Gerenciar Links ({curatedLinks.length})</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('presentation')}
             aria-pressed={activeTab === 'presentation'}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
@@ -466,6 +580,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>Publicar Nova Notícia</span>
+          </button>
+        )}
+
+        {activeTab === 'links' && (
+          <button
+            type="button"
+            onClick={handleCreateLink}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#086357] hover:bg-[#009485] text-white transition-all shadow-md shadow-[#086357]/20"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Adicionar Novo Link</span>
           </button>
         )}
       </div>
@@ -604,6 +729,120 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         />
       )}
 
+      {/* Conteúdo da Aba Gerenciar Links */}
+      {activeTab === 'links' && (
+        <div className="space-y-4">
+          {linksFeedback && (
+            <div
+              role="status"
+              className={`p-4 rounded-xl border text-xs space-y-2 ${
+                linksFeedback.type === 'success'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                  : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-medium">
+                {linksFeedback.type === 'success' ? (
+                  <CheckCircle2
+                    className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <AlertTriangle
+                    className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{linksFeedback.message}</span>
+              </div>
+
+              {linksFeedback.isPermission && (
+                <div className="pt-1 space-y-1.5 text-[11px] text-rose-900 dark:text-rose-200/90">
+                  <p>
+                    Adicione esta regra em{' '}
+                    <strong>
+                      Firebase Console &rarr; Firestore Database &rarr; Regras
+                    </strong>{' '}
+                    (ou publique o arquivo <code>firestore.rules</code>):
+                  </p>
+                  <pre className="p-2.5 rounded-lg bg-slate-900 text-slate-100 overflow-x-auto font-mono text-[10px] leading-relaxed">
+{`match /curated_links/{docId} {
+  allow read: if true;
+  allow write: if request.auth != null;
+}`}
+                  </pre>
+                </div>
+              )}
+            </div>
+          )}
+
+          {curatedLinks.length === 0 ? (
+            <div className="text-center py-12 bg-white dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-sm shadow-sm">
+              Nenhum link cadastrado no momento.
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 shadow-sm">
+              <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead className="bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th scope="col" className="px-4 py-3">Título</th>
+                    <th scope="col" className="px-4 py-3">URL</th>
+                    <th scope="col" className="px-4 py-3">Categoria</th>
+                    <th scope="col" className="px-4 py-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
+                  {curatedLinks.map((item) => (
+                    <tr
+                      key={item.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white max-w-xs truncate">
+                        {item.title}
+                      </td>
+                      <td className="px-4 py-3 max-w-sm">
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-[#086357] dark:text-[#5eead4] hover:underline truncate max-w-full"
+                        >
+                          <span className="truncate">{item.displayUrl}</span>
+                          <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        </a>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          {item.categoryLabel}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => handleEditLink(item)}
+                          aria-label={`Editar link: ${item.title}`}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-[#086357] dark:hover:text-[#5eead4] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <Edit2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLinkClick(item)}
+                          aria-label={`Excluir link: ${item.title}`}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Conteúdo da Aba Destaque Sazonal */}
       {activeTab === 'presentation' && (
         <PresentationAdminTab
@@ -628,6 +867,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         news={editingNews}
         onClose={() => setIsNewsModalOpen(false)}
         onSave={onSaveNews}
+      />
+
+      <LinkFormModal
+        isOpen={isLinkModalOpen}
+        link={editingLink}
+        onClose={() => setIsLinkModalOpen(false)}
+        onSave={handleSaveLinkItem}
       />
     </div>
   );

@@ -6,6 +6,7 @@ import { resetEventsToDefault } from './services/eventsService';
 import { resetNewsToDefault } from './services/newsService';
 import { resetPresentationToDefault } from './services/presentationService';
 import { resetAnnualCalendarToDefault } from './services/annualCalendarService';
+import { resetCuratedLinksToDefault } from './services/linksService';
 import { logoutUser } from './services/authService';
 
 describe('App Principal - Pampulha', () => {
@@ -15,6 +16,7 @@ describe('App Principal - Pampulha', () => {
     resetNewsToDefault();
     resetPresentationToDefault();
     resetAnnualCalendarToDefault();
+    resetCuratedLinksToDefault();
     await logoutUser();
   });
 
@@ -269,6 +271,44 @@ describe('App Principal - Pampulha', () => {
         name: /acessar link do evento: semana de filosofia de verão/i,
       });
       expect(updatedLink).toHaveAttribute('href', 'https://pampulha.org/verao-2027');
+    });
+  });
+
+  it('permite cadastrar novo link em Gerenciar Links e reflete na aba pública Links', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /admin/i }));
+    await user.type(screen.getByLabelText(/e-mail/i), 'admin@pampulha.org');
+    await user.type(screen.getByLabelText(/senha/i), 'admin123');
+    await user.click(screen.getByRole('button', { name: /entrar no painel/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/painel de gestão pampulha/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /gerenciar links/i }));
+    await user.click(screen.getByRole('button', { name: /adicionar novo link/i }));
+
+    await user.type(screen.getByLabelText(/título do link/i), 'Biblioteca Virtual');
+    await user.type(screen.getByLabelText(/url do link/i), 'https://biblioteca.acropolis.org.br');
+    await user.type(screen.getByLabelText(/resumo breve/i), 'Acervo digital aberto para estudos.');
+    await user.click(screen.getByRole('button', { name: /salvar link/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/link "biblioteca virtual" adicionado com sucesso/i)
+      ).toBeInTheDocument();
+    });
+
+    const mainNav = screen.getByRole('navigation', { name: /navegação principal/i });
+    await user.click(within(mainNav).getByRole('button', { name: /^links$/i }));
+
+    await waitFor(() => {
+      const addedLink = screen.getByRole('link', {
+        name: /acessar link: biblioteca virtual/i,
+      });
+      expect(addedLink).toHaveAttribute('href', 'https://biblioteca.acropolis.org.br');
     });
   });
 });

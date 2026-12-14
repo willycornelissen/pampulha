@@ -19,6 +19,13 @@ service cloud.firestore {
     //     - updatedAt: string (required, ISO timestamp)
     //   Public read; authenticated admin write.
     //
+    // Collection: curated_links (Document ID: items)
+    //   Fields:
+    //     - id: string (required, 'items')
+    //     - links: list (required, max 100 items)
+    //     - updatedAt: string (required, ISO timestamp)
+    //   Public read; authenticated admin write.
+    //
     // Collection: presentation (Document ID: config)
     //   Public read; authenticated admin write.
     //
@@ -38,6 +45,15 @@ service cloud.firestore {
         data.id is string &&
         data.months is list &&
         data.months.size() <= 12 &&
+        data.updatedAt is string;
+    }
+
+    function isValidCuratedLinks(data) {
+      return data.keys().hasAll(['id', 'links', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'links', 'updatedAt']) &&
+        data.id is string &&
+        data.links is list &&
+        data.links.size() <= 100 &&
         data.updatedAt is string;
     }
 
@@ -68,6 +84,13 @@ service cloud.firestore {
     match /annual_calendar/{docId} {
       allow read: if true;
       allow create, update: if isAuthenticated() && isValidAnnualCalendar(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    // Links selecionados (leitura pública; edição restrita ao Admin autenticado)
+    match /curated_links/{docId} {
+      allow read: if true;
+      allow create, update: if isAuthenticated() && isValidCuratedLinks(request.resource.data);
       allow delete: if isAuthenticated();
     }
 

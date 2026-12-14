@@ -13,6 +13,34 @@ export interface CuratedLink {
   imageUrl?: string;
 }
 
+export const CURATED_LINK_CATEGORY_LABELS: Record<CuratedLinkCategory, string> = {
+  filosofia: 'Filosofia',
+  cultura: 'Cultura',
+  geral: 'Geral',
+};
+
+export const CURATED_LINK_ICON_LABELS: Record<CuratedLinkIcon, string> = {
+  link: 'Link',
+  compass: 'Bússola',
+  'book-open': 'Livro',
+};
+
+export const extractDisplayUrl = (rawUrl: string): string => {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./i, '');
+    const path = parsed.pathname.replace(/\/+$/, '');
+    return path && path !== '/' ? `${host}${path}` : host;
+  } catch {
+    return trimmed
+      .replace(/^https?:\/\//i, '')
+      .replace(/^www\./i, '')
+      .replace(/\/+$/, '');
+  }
+};
+
 export const CURATED_LINKS: CuratedLink[] = [
   {
     id: 'bussola-estoica',
