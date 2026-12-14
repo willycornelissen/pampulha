@@ -149,6 +149,14 @@ export const getCuratedLinks = async (): Promise<CuratedLink[]> => {
   return getLocalCuratedLinks();
 };
 
+const isFirestoreSizeLimitError = (err: unknown): boolean => {
+  const message = String((err as { message?: string })?.message || '').toLowerCase();
+  return (
+    message.includes('exceeds the maximum allowed size') ||
+    message.includes('longer than 1048487 bytes')
+  );
+};
+
 export const saveCuratedLinks = async (
   links: CuratedLink[]
 ): Promise<CuratedLink[]> => {
@@ -173,14 +181,28 @@ export const saveCuratedLinks = async (
           setLocalCuratedLinks(normalized);
           return normalized;
         } catch (fallbackErr) {
-          console.error(
-            'Permissão negada ao salvar links em curated_links/items e no fallback:',
-            fallbackErr
-          );
-          throw new Error(
-            'Permissão negada no Firestore (PERMISSION_DENIED). Atualize as Regras de Segurança no Console do Firebase.'
-          );
+          if (isFirestorePermissionError(fallbackErr)) {
+            console.error(
+              'Permissão negada ao salvar links em curated_links/items e no fallback:',
+              fallbackErr
+            );
+            throw new Error(
+              'Permissão negada no Firestore (PERMISSION_DENIED). Atualize as Regras de Segurança no Console do Firebase.'
+            );
+          }
+          if (isFirestoreSizeLimitError(fallbackErr)) {
+            throw new Error(
+              'O conjunto de links e imagens excedeu o limite de tamanho (1 MB) do documento no Firestore. Use uma URL externa de imagem ou reduza o tamanho das fotos.'
+            );
+          }
+          console.error('Erro ao salvar links no fallback do Firestore:', fallbackErr);
+          throw fallbackErr;
         }
+      }
+      if (isFirestoreSizeLimitError(err)) {
+        throw new Error(
+          'O conjunto de links e imagens excedeu o limite de tamanho (1 MB) do documento no Firestore. Use uma URL externa de imagem ou reduza o tamanho das fotos.'
+        );
       }
       console.error('Erro ao salvar links no Firestore:', err);
       throw err;
