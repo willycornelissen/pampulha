@@ -4,6 +4,7 @@ import {
   Calendar,
   Clock,
   Expand,
+  ExternalLink,
   MapPin,
   Music,
   Sparkles,
@@ -13,6 +14,9 @@ import {
 import { HeroGeometryCanvas } from '../presentation/HeroGeometryCanvas';
 import apreciacaoPoster from '../../assets/musica/Apreciacao1.jpeg';
 import imersaoPoster from '../../assets/musica/Imersao1.jpeg';
+
+const FILARMONICA_EVENT_URL =
+  'https://filarmonica.art.br/event/o-comeco-de-uma-grande-temporada/';
 
 interface RepertoireWork {
   composer: string;
@@ -400,6 +404,30 @@ export const MusicLandingPage: React.FC<MusicLandingPageProps> = ({
                 </dt>
                 <dd className="font-semibold text-[#14261c] dark:text-slate-100">
                   Sala Minas Gerais
+                </dd>
+              </div>
+
+              <div className="py-3 grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-1 sm:gap-3">
+                <dt className="text-xs font-bold uppercase tracking-wider text-[#086357] dark:text-[#5eead4] flex items-center gap-1.5">
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Link</span>
+                </dt>
+                <dd>
+                  <a
+                    href={FILARMONICA_EVENT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Página oficial do concerto na Orquestra Filarmônica de Minas Gerais"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#086357] dark:text-[#5eead4] hover:text-[#009485] dark:hover:text-[#99f6e4] underline underline-offset-4 break-all transition-colors"
+                  >
+                    <span>
+                      filarmonica.art.br/event/o-comeco-de-uma-grande-temporada
+                    </span>
+                    <ExternalLink
+                      className="w-3.5 h-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </a>
                 </dd>
               </div>
 

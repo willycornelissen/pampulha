@@ -27,6 +27,15 @@ describe('MusicLandingPage', () => {
     expect(
       screen.getByText(/19 de fevereiro de 2027 \| sexta-feira, 20h/i)
     ).toBeInTheDocument();
+
+    const concertLink = screen.getByRole('link', {
+      name: /página oficial do concerto na orquestra filarmônica de minas gerais/i,
+    });
+    expect(concertLink).toHaveAttribute(
+      'href',
+      'https://filarmonica.art.br/event/o-comeco-de-uma-grande-temporada/'
+    );
+    expect(concertLink).toHaveAttribute('target', '_blank');
     expect(
       screen.getAllByText(/fabio mechetti/i).length
     ).toBeGreaterThanOrEqual(1);
