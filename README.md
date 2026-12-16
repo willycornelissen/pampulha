@@ -2,7 +2,7 @@
 
 Aplicação Web (SPA em React 19 + TypeScript + Vite + Tailwind CSS) da **Nova Acrópole Pampulha**, hospedada no **Firebase Hosting** e sustentada pelo **Google Firebase (Cloud Firestore + Firebase Authentication)**.
 
-O projeto permite a consulta pública e imediata do **calendário semanal de atividades** (**Acontece na Semana**), das **Notícias do Mês**, do **Calendário Anual** e da página da **Aula de Apresentação** (com formulário de inscrição), além de oferecer um **painel administrativo autenticado** para cadastro, edição e exclusão de conteúdos.
+O projeto permite a consulta pública e imediata do **calendário semanal de atividades** (**Acontece na Semana**), das **Notícias do Mês**, do **Calendário Anual**, da curadoria de **Links** e da página da **Aula de Apresentação** (com vídeo convite, programa do curso e direcionamento para inscrição oficial), além de oferecer um **painel administrativo autenticado** para cadastro, edição e exclusão de conteúdos.
 
 ---
 
@@ -31,24 +31,31 @@ O projeto permite a consulta pública e imediata do **calendário semanal de ati
 2. **Notícias do Mês**:
    - Lista e grade responsiva das publicações e artigos da sede Pampulha.
    - Visualização detalhada de cada artigo via modal acessível (com suporte a tecla `Esc` e controle de foco).
+   - Suporte a **link externo opcional** em cada notícia (exibido tanto no card quanto no modal de leitura, abrindo em nova aba).
 
 3. **Calendário Anual**:
    - Visão consolidada mês a mês da programação anual da sede, com links diretos para os eventos e atividades de cada mês.
 
-4. **Aula de Apresentação**:
-   - Página dedicada (acessível pela aba **Aula de Apresentação**, pelo banner de destaque ou via `/apresentacao` / `#apresentacao`) com vídeo de apresentação (**Convite**) e formulário público de inscrição.
+4. **Links**:
+   - Aba dedicada na navegação principal (também acessível via `/links` ou `#links`) reunindo projetos, ferramentas e referências selecionados pela Nova Acrópole Pampulha.
+   - Cards responsivos com categoria (`Filosofia`, `Cultura`, `Geral`), imagem personalizada ou ícone de destaque, domínio formatado e abertura segura em nova aba.
 
-5. **Painel de Gestão Administrativa**:
+5. **Aula de Apresentação**:
+   - Página dedicada (acessível pelo banner sazonal recolhível ou diretamente via `/novaturma` ou `#novaturma`) com vídeo de apresentação (**Convite**), pilares e programa interativo por abas do curso *Filosofia para Viver*, detalhes do encontro e botão **Fazer inscrição** direcionando para a página oficial da Nova Acrópole.
+
+6. **Painel de Gestão Administrativa**:
    - Acesso seguro via Firebase Authentication (botão **Admin** no rodapé).
-   - CRUD completo de Eventos do Calendário (**Acontece na Semana**).
-   - CRUD completo de Notícias (**Notícias do Mês**, com compressão automática de imagens no navegador).
-   - Aba **Gerenciar Calendário** para editar os links mensais do Calendário Anual.
-   - Aba da **Aula de Apresentação** para configurar textos/visibilidade e gerenciar as inscrições recebidas.
-   - Ferramentas de sincronização e backup (publicação de dados locais para o Firestore, exportação e importação).
+   - **Gerenciar Acontece na Semana**: CRUD completo de eventos do calendário semanal.
+   - **Gerenciar Notícias**: CRUD completo de notícias (com compressão automática de imagens no navegador e campo opcional de link externo).
+   - **Gerenciar Calendário**: edição dos eventos e links mensais do Calendário Anual.
+   - **Gerenciar Links**: CRUD completo dos links exibidos na aba **Links** (com seleção de categoria, ícone de fallback, upload/compressão de imagem e validação do limite de 1 MB por documento no Firestore).
+   - **Destaque Sazonal**: ativação/ocultação e edição dos textos, data, formato e local do banner e página da **Aula de Apresentação**, além de visualização, exportação e exclusão de registros de inscrições existentes.
+   - Ferramentas de sincronização e backup (publicação de dados locais para o Firestore, exportação e importação em JSON).
 
-6. **Modo Híbrido & Resiliência (Zero Config para Demonstração)**:
+7. **Tema Claro/Escuro, Modo Híbrido & Resiliência (Zero Config para Demonstração)**:
+   - Alternância de tema claro e escuro no cabeçalho e frontispício editorial *Diário da Pampulha*.
    - Se as variáveis `VITE_FIREBASE_*` não estiverem configuradas, a aplicação opera automaticamente com persistência em `localStorage` e dados iniciais de demonstração, permitindo testes locais e preview sem dependência de credenciais externas.
-   - Sincronização automática com o Cloud Firestore quando as credenciais da nuvem estiverem conectadas.
+   - Sincronização com o Cloud Firestore (incluindo leitura/gravação com *fallback* em caso de regras legadas) quando as credenciais da nuvem estiverem conectadas.
 
 ---
 

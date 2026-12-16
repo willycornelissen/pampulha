@@ -11,6 +11,7 @@ import { logoutUser } from './services/authService';
 
 describe('App Principal - Pampulha', () => {
   beforeEach(async () => {
+    window.history.replaceState(null, '', '/');
     localStorage.clear();
     resetEventsToDefault();
     resetNewsToDefault();
@@ -187,6 +188,7 @@ describe('App Principal - Pampulha', () => {
       expect(screen.getByRole('heading', { level: 3, name: /por que estudar filosofia para viver/i })).toBeInTheDocument();
     });
 
+    expect(window.location.pathname).toBe('/novaturma');
     expect(screen.queryByLabelText(/nome completo/i)).not.toBeInTheDocument();
 
     const registerLink = screen.getByRole('link', { name: /fazer inscrição/i });
@@ -195,6 +197,33 @@ describe('App Principal - Pampulha', () => {
       'https://nova-acropole.org.br/agenda/centralbh/curso-filosofia-para-viver-1323/'
     );
     expect(registerLink).toHaveAttribute('target', '_blank');
+
+    await user.click(screen.getByRole('button', { name: /voltar ao diário/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
+    });
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('abre diretamente a página da Aula de Apresentação ao acessar /novaturma e desativa /apresentacao', async () => {
+    window.history.replaceState(null, '', '/novaturma');
+    const { unmount } = render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 3, name: /por que estudar filosofia para viver/i })).toBeInTheDocument();
+    });
+
+    unmount();
+    window.history.replaceState(null, '', '/apresentacao');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole('heading', { level: 3, name: /por que estudar filosofia para viver/i })
+    ).not.toBeInTheDocument();
   });
 
   it('oculta o banner de destaque sazonal quando desativado no Admin mantendo o botão Links no cabeçalho', async () => {

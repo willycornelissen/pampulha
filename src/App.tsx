@@ -67,11 +67,11 @@ import { useTheme } from './hooks/useTheme';
 
 type ActiveTab = 'calendar' | 'news' | 'annual-calendar' | 'links' | 'presentation' | 'admin';
 
-const getInitialTab = (): ActiveTab => {
+const getTabFromLocation = (): ActiveTab => {
   if (typeof window !== 'undefined') {
-    const path = window.location.pathname.toLowerCase();
+    const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
     const hash = window.location.hash.toLowerCase();
-    if (path === '/apresentacao' || hash === '#apresentacao') {
+    if (path === '/novaturma' || hash === '#novaturma') {
       return 'presentation';
     }
     if (path === '/links' || hash === '#links') {
@@ -81,9 +81,15 @@ const getInitialTab = (): ActiveTab => {
   return 'calendar';
 };
 
+const getPathForTab = (tab: ActiveTab): string => {
+  if (tab === 'presentation') return '/novaturma';
+  if (tab === 'links') return '/links';
+  return '/';
+};
+
 export const App: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
-  const [activeTab, setActiveTab] = useState<ActiveTab>(getInitialTab);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(getTabFromLocation);
   const [events, setEvents] = useState<PampulhaEvent[]>([]);
   const [news, setNews] = useState<NewsItem[]>([]);
   const [annualCalendarMonths, setAnnualCalendarMonths] = useState<AnnualCalendarMonth[]>(
@@ -136,7 +142,14 @@ export const App: React.FC = () => {
     const unsubscribe = subscribeToAuthChanges((user) => {
       setCurrentUser(user);
     });
-    return () => unsubscribe();
+    const handlePopState = () => {
+      setActiveTab(getTabFromLocation());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('popstate', handlePopState);
+    };
   }, []);
 
   useEffect(() => {
@@ -151,8 +164,17 @@ export const App: React.FC = () => {
 
   const navigateToTab = (tab: ActiveTab) => {
     setActiveTab(tab);
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined') {
+      const targetPath = getPathForTab(tab);
+      if (
+        typeof window.history?.pushState === 'function' &&
+        (window.location.pathname !== targetPath || window.location.hash !== '')
+      ) {
+        window.history.pushState(null, '', targetPath);
+      }
+      if (typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 
