@@ -22,18 +22,28 @@ export const sortEventsChronologically = (events: PampulhaEvent[]): PampulhaEven
   });
 };
 
-const getLocalEvents = (): PampulhaEvent[] => {
+const readCachedEvents = (): PampulhaEvent[] | null => {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(INITIAL_MOCK_EVENTS));
-      return INITIAL_MOCK_EVENTS;
-    }
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as PampulhaEvent[];
-    return Array.isArray(parsed) ? parsed : INITIAL_MOCK_EVENTS;
+    return Array.isArray(parsed) ? parsed : null;
   } catch {
-    return INITIAL_MOCK_EVENTS;
+    return null;
   }
+};
+
+const getLocalEvents = (): PampulhaEvent[] => {
+  const cached = readCachedEvents();
+  if (cached !== null) {
+    return cached;
+  }
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(INITIAL_MOCK_EVENTS));
+  } catch {
+    // Ignora falha de escrita em ambiente restrito
+  }
+  return INITIAL_MOCK_EVENTS;
 };
 
 const setLocalEvents = (events: PampulhaEvent[]): void => {
@@ -58,22 +68,14 @@ export const getEvents = async (): Promise<PampulhaEvent[]> => {
         }
       });
 
-      // Se o Firestore contiver documentos, utiliza-os
-      if (events.length > 0) {
-        return sortEventsChronologically(events);
-      }
-
-      // Se o Firestore estiver vazio (ex.: logo após liberar as Regras),
-      // migra os dados salvos localmente neste computador diretamente para o Firestore
-      const localEvents = getLocalEvents();
-      if (localEvents.length > 0) {
-        for (const evt of localEvents) {
-          setDoc(doc(db, 'events', evt.id), evt).catch(console.warn);
-        }
-        return sortEventsChronologically(localEvents);
-      }
+      const sorted = sortEventsChronologically(events);
+      // Sincroniza o cache local com o estado real do Firestore (inclusive se vazio)
+      setLocalEvents(sorted);
+      return sorted;
     } catch (err) {
-      console.warn('Erro ao consultar Firestore, usando armazenamento local:', err);
+      console.warn('Erro ao consultar Firestore, usando cache local:', err);
+      const cached = readCachedEvents();
+      return sortEventsChronologically(cached ?? []);
     }
   }
 
@@ -127,8 +129,8 @@ export const saveEvent = async (
       const ref = doc(db, 'events', id);
       await setDoc(ref, fullEvent);
 
-      // Atualiza também o cache local para manter consistência offline
-      const events = getLocalEvents();
+      // Atualiza também o cache local sem ressuscitar dados de demonstração
+      const events = readCachedEvents() ?? [];
       const index = events.findIndex((e) => e.id === id);
       if (index >= 0) {
         events[index] = fullEvent;
@@ -164,9 +166,10 @@ export const deleteEvent = async (id: string): Promise<void> => {
     try {
       const ref = doc(db, 'events', id);
       await deleteDoc(ref);
-      const events = getLocalEvents();
-      const filtered = events.filter((e) => e.id !== id);
-      setLocalEvents(filtered);
+      const cached = readCachedEvents();
+      if (cached !== null) {
+        setLocalEvents(cached.filter((e) => e.id !== id));
+      }
       return;
     } catch (err) {
       console.error('Erro ao deletar no Firestore:', err);

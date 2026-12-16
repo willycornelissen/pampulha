@@ -18,18 +18,28 @@ export const sortNewsByDateDesc = (items: NewsItem[]): NewsItem[] => {
   return [...items].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 };
 
-const getLocalNews = (): NewsItem[] => {
+const readCachedNews = (): NewsItem[] | null => {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(INITIAL_MOCK_NEWS));
-      return INITIAL_MOCK_NEWS;
-    }
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as NewsItem[];
-    return Array.isArray(parsed) ? parsed : INITIAL_MOCK_NEWS;
+    return Array.isArray(parsed) ? parsed : null;
   } catch {
-    return INITIAL_MOCK_NEWS;
+    return null;
   }
+};
+
+const getLocalNews = (): NewsItem[] => {
+  const cached = readCachedNews();
+  if (cached !== null) {
+    return cached;
+  }
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(INITIAL_MOCK_NEWS));
+  } catch {
+    // Ignora falha de escrita em ambiente restrito
+  }
+  return INITIAL_MOCK_NEWS;
 };
 
 const setLocalNews = (items: NewsItem[]): void => {
@@ -52,22 +62,14 @@ export const getNews = async (): Promise<NewsItem[]> => {
         items.push({ id: d.id, ...d.data() } as NewsItem);
       });
 
-      // Se o Firestore contiver documentos, utiliza-os
-      if (items.length > 0) {
-        return sortNewsByDateDesc(items);
-      }
-
-      // Se o Firestore estiver vazio (ex.: logo após liberar as Regras),
-      // migra os dados salvos localmente neste computador diretamente para o Firestore
-      const localNews = getLocalNews();
-      if (localNews.length > 0) {
-        for (const item of localNews) {
-          setDoc(doc(db, 'news', item.id), item).catch(console.warn);
-        }
-        return sortNewsByDateDesc(localNews);
-      }
+      const sorted = sortNewsByDateDesc(items);
+      // Sincroniza o cache local com o estado real do Firestore (inclusive se vazio)
+      setLocalNews(sorted);
+      return sorted;
     } catch (err) {
-      console.warn('Erro ao consultar Firestore, usando armazenamento local de notícias:', err);
+      console.warn('Erro ao consultar Firestore, usando cache local de notícias:', err);
+      const cached = readCachedNews();
+      return sortNewsByDateDesc(cached ?? []);
     }
   }
 
@@ -121,8 +123,8 @@ export const saveNews = async (
       const ref = doc(db, 'news', id);
       await setDoc(ref, fullItem);
 
-      // Atualiza também o cache local para manter consistência offline
-      const items = getLocalNews();
+      // Atualiza também o cache local sem ressuscitar dados de demonstração
+      const items = readCachedNews() ?? [];
       const index = items.findIndex((n) => n.id === id);
       if (index >= 0) {
         items[index] = fullItem;
@@ -158,9 +160,10 @@ export const deleteNews = async (id: string): Promise<void> => {
     try {
       const ref = doc(db, 'news', id);
       await deleteDoc(ref);
-      const items = getLocalNews();
-      const filtered = items.filter((n) => n.id !== id);
-      setLocalNews(filtered);
+      const cached = readCachedNews();
+      if (cached !== null) {
+        setLocalNews(cached.filter((n) => n.id !== id));
+      }
       return;
     } catch (err) {
       console.error('Erro ao deletar notícia no Firestore:', err);

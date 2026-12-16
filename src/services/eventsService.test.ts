@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import * as firestore from 'firebase/firestore';
+import * as firebaseService from './firebase';
 import {
   getEvents,
   getEventById,
@@ -9,8 +11,32 @@ import {
 } from './eventsService';
 import { PampulhaEvent } from '../types/event';
 
+vi.mock('firebase/firestore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('firebase/firestore')>();
+  return {
+    ...actual,
+    collection: vi.fn((_db, name) => ({ name })),
+    doc: vi.fn((_db, _col, id) => ({ id })),
+    query: vi.fn((ref) => ref),
+    orderBy: vi.fn(() => ({})),
+    getDocs: vi.fn(),
+    setDoc: vi.fn(),
+    deleteDoc: vi.fn(),
+  };
+});
+
+vi.mock('./firebase', () => ({
+  getFirestoreDb: vi.fn(() => null),
+  getFirebaseAuth: vi.fn(() => null),
+  getFirebaseStorage: vi.fn(() => null),
+  getFirebaseApp: vi.fn(() => null),
+  isFirebaseConfigured: vi.fn(() => false),
+}));
+
 describe('eventsService', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(firebaseService.getFirestoreDb).mockReturnValue(null);
     localStorage.clear();
     resetEventsToDefault();
   });
@@ -126,5 +152,31 @@ describe('eventsService', () => {
 
     const found = await getEventById(toDelete.id);
     expect(found).toBeNull();
+  });
+
+  it('quando conectado ao Firestore e coleção estiver vazia, retorna lista vazia e limpa cache local sem reenviar dados antigos', async () => {
+    vi.mocked(firebaseService.getFirestoreDb).mockReturnValue({} as any);
+    vi.mocked(firestore.getDocs).mockResolvedValue({
+      forEach: (cb: (doc: any) => void) => {
+        // Simula apenas documento interno __presentation_config__ na coleção events
+        cb({ id: '__presentation_config__', data: () => ({ isActive: true }) });
+      },
+    } as any);
+
+    const events = await getEvents();
+
+    expect(events).toEqual([]);
+    expect(firestore.setDoc).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem('pampulha_events') || 'null')).toEqual([]);
+  });
+
+  it('quando conectado ao Firestore e consulta falhar sem cache prévio, não recria eventos de demonstração', async () => {
+    localStorage.clear();
+    vi.mocked(firebaseService.getFirestoreDb).mockReturnValue({} as any);
+    vi.mocked(firestore.getDocs).mockRejectedValue(new Error('network-error'));
+
+    const events = await getEvents();
+
+    expect(events).toEqual([]);
   });
 });
