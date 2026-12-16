@@ -541,12 +541,12 @@ describe('Componentes Administrativos', () => {
         />
       );
 
-      const weekBtn = screen.getByRole('button', { name: /gerenciar acontece na semana/i });
+      const weekBtn = screen.getByRole('button', { name: /gerenciar aulas da semana/i });
       const newsBtn = screen.getByRole('button', { name: /gerenciar notícias/i });
       const annualBtn = screen.getByRole('button', { name: /gerenciar calendário/i });
       const seasonalBtn = screen.getByRole('button', { name: /destaque sazonal/i });
 
-      // Ordem: Acontece na Semana -> Notícias -> Calendário -> Destaque Sazonal
+      // Ordem: Aulas da Semana -> Notícias -> Calendário -> Destaque Sazonal
       expect(
         weekBtn.compareDocumentPosition(newsBtn) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();

@@ -495,7 +495,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }`}
           >
             <Calendar className="w-4 h-4" aria-hidden="true" />
-            <span>Gerenciar Acontece na Semana ({events.length})</span>
+            <span>Gerenciar Aulas da Semana ({events.length})</span>
           </button>
 
           <button

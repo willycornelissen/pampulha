@@ -271,7 +271,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Calendar className="w-4 h-4" aria-hidden="true" />
-                <span>Acontece na Semana</span>
+                <span>Aulas da Semana</span>
                 <span className={`hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                   activeTab === 'calendar'
                     ? 'bg-[#086357] text-white'
@@ -292,7 +292,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <Newspaper className="w-4 h-4" aria-hidden="true" />
-                <span>Notícias do Mês</span>
+                <span>Eventos do Mês</span>
                 <span className={`hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
                   activeTab === 'news'
                     ? 'bg-[#086357] text-white'
@@ -368,7 +368,7 @@ export const App: React.FC = () => {
                 Programação da Sede
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Acontece na Semana
+                Aulas da Semana
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
                 Confira as palestras, as aulas do Curso de Filosofia, as atividades culturais e as ações de voluntariado promovidas pela Sede Pampulha da Nova Acrópole.
@@ -404,7 +404,7 @@ export const App: React.FC = () => {
                 Informativo &bull; Sede Pampulha
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Notícias do Mês
+                Eventos do Mês
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
                 Confira as últimas notícias, os acontecimentos e os eventos nos quais a Nova Acrópole Pampulha esteve presente.

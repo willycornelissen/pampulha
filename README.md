@@ -2,7 +2,7 @@
 
 Aplicação Web (SPA em React 19 + TypeScript + Vite + Tailwind CSS) da **Nova Acrópole Pampulha**, hospedada no **Firebase Hosting** e sustentada pelo **Google Firebase (Cloud Firestore + Firebase Authentication)**.
 
-O projeto permite a consulta pública e imediata do **calendário semanal de atividades** (**Acontece na Semana**), das **Notícias do Mês**, do **Calendário Anual**, da curadoria de **Links** e da página da **Aula de Apresentação** (com vídeo convite, programa do curso e direcionamento para inscrição oficial), além de oferecer um **painel administrativo autenticado** para cadastro, edição e exclusão de conteúdos.
+O projeto permite a consulta pública e imediata do **calendário semanal de atividades** (**Aulas da Semana**), dos **Eventos do Mês**, do **Calendário Anual**, da curadoria de **Links** e da página da **Aula de Apresentação** (com vídeo convite, programa do curso e direcionamento para inscrição oficial), além de oferecer um **painel administrativo autenticado** para cadastro, edição e exclusão de conteúdos.
 
 ---
 
@@ -21,14 +21,14 @@ O projeto permite a consulta pública e imediata do **calendário semanal de ati
 
 ## 🚀 Principais Funcionalidades
 
-1. **Acontece na Semana (Calendário em Lista Cronológica)**:
+1. **Aulas da Semana (Calendário em Lista Cronológica)**:
    - Visualização cronológica crescente de palestras abertas, aulas do Curso de Filosofia, eventos culturais e ações de voluntariado.
    - Detalhes visíveis diretamente no item (dia, mês, horário, título, palestrante, local e entrada gratuita).
    - Filtros dinâmicos por categoria e busca textual em tempo real.
    - Botão direto para inscrição e contato via WhatsApp ou link externo.
    - Identificação visual para eventos de "Hoje".
 
-2. **Notícias do Mês**:
+2. **Eventos do Mês**:
    - Lista e grade responsiva das publicações e artigos da sede Pampulha.
    - Visualização detalhada de cada artigo via modal acessível (com suporte a tecla `Esc` e controle de foco).
    - Suporte a **link externo opcional** em cada notícia (exibido tanto no card quanto no modal de leitura, abrindo em nova aba).
@@ -48,7 +48,7 @@ O projeto permite a consulta pública e imediata do **calendário semanal de ati
 
 7. **Painel de Gestão Administrativa**:
    - Acesso seguro via Firebase Authentication (botão **Admin** no rodapé).
-   - **Gerenciar Acontece na Semana**: CRUD completo de eventos do calendário semanal.
+   - **Gerenciar Aulas da Semana**: CRUD completo de eventos do calendário semanal.
    - **Gerenciar Notícias**: CRUD completo de notícias (com compressão automática de imagens no navegador e campo opcional de link externo).
    - **Gerenciar Calendário**: edição dos eventos e links mensais do Calendário Anual.
    - **Gerenciar Links**: CRUD completo dos links exibidos na aba **Links** (com seleção de categoria, ícone de fallback, upload/compressão de imagem e validação do limite de 1 MB por documento no Firestore).

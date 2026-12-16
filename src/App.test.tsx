@@ -21,7 +21,7 @@ describe('App Principal - Pampulha', () => {
     await logoutUser();
   });
 
-  it('renderiza o cabeçalho e exibe a seção Acontece na Semana por padrão', async () => {
+  it('renderiza o cabeçalho e exibe a seção Aulas da Semana por padrão', async () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { level: 1, name: /nova acrópole pampulha/i })).toBeInTheDocument();
@@ -29,20 +29,20 @@ describe('App Principal - Pampulha', () => {
     expect(screen.queryByAltText(/logotipo nova acrópole/i)).not.toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /aulas da semana/i })).toBeInTheDocument();
       expect(screen.getByText(/como desenvolver a força interior/i)).toBeInTheDocument();
     });
   });
 
-  it('permite navegar para a aba de Notícias do Mês e exibe os artigos', async () => {
+  it('permite navegar para a aba de Eventos do Mês e exibe os artigos', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const newsTab = screen.getByRole('button', { name: /notícias do mês/i });
+    const newsTab = screen.getByRole('button', { name: /eventos do mês/i });
     await user.click(newsTab);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /notícias do mês/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /eventos do mês/i })).toBeInTheDocument();
       expect(screen.getByText(/abre novas turmas de filosofia prática/i)).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 2, name: /filosofia para viver/i })).toBeInTheDocument();
     });
@@ -98,24 +98,24 @@ describe('App Principal - Pampulha', () => {
     expect(localStorage.getItem('pampulha_theme')).toBe('dark');
   });
 
-  it('permite alternar entre Acontece na Semana e Notícias do Mês através da navegação principal', async () => {
+  it('permite alternar entre Aulas da Semana e Eventos do Mês através da navegação principal', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     expect(screen.getByRole('heading', { level: 1, name: /diário da pampulha/i })).toBeInTheDocument();
 
-    const newsNavBtn = screen.getByRole('button', { name: /notícias do mês/i });
+    const newsNavBtn = screen.getByRole('button', { name: /eventos do mês/i });
     await user.click(newsNavBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /notícias do mês/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /eventos do mês/i })).toBeInTheDocument();
     });
 
-    const calendarNavBtn = screen.getByRole('button', { name: /acontece na semana/i });
+    const calendarNavBtn = screen.getByRole('button', { name: /aulas da semana/i });
     await user.click(calendarNavBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /aulas da semana/i })).toBeInTheDocument();
     });
   });
 
@@ -132,8 +132,8 @@ describe('App Principal - Pampulha', () => {
 
     const navButtons = within(mainNav).getAllByRole('button');
     expect(navButtons.map((btn) => btn.textContent?.trim())).toEqual([
-      expect.stringMatching(/acontece na semana/i),
-      expect.stringMatching(/notícias do mês/i),
+      expect.stringMatching(/aulas da semana/i),
+      expect.stringMatching(/eventos do mês/i),
       expect.stringMatching(/calendário anual/i),
       expect.stringMatching(/^links$/i),
     ]);
@@ -201,7 +201,7 @@ describe('App Principal - Pampulha', () => {
     await user.click(screen.getByRole('button', { name: /voltar ao diário/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /aulas da semana/i })).toBeInTheDocument();
     });
     expect(window.location.pathname).toBe('/');
   });
@@ -219,7 +219,7 @@ describe('App Principal - Pampulha', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /acontece na semana/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: /aulas da semana/i })).toBeInTheDocument();
     });
     expect(
       screen.queryByRole('heading', { level: 3, name: /por que estudar filosofia para viver/i })
@@ -254,7 +254,7 @@ describe('App Principal - Pampulha', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { level: 2, name: /acontece na semana/i })
+        screen.getByRole('heading', { level: 2, name: /aulas da semana/i })
       ).toBeInTheDocument();
     });
     expect(window.location.pathname).toBe('/');
@@ -285,8 +285,8 @@ describe('App Principal - Pampulha', () => {
     const toggle = screen.getByRole('switch', { name: /exibir destaque na tela principal/i });
     await user.click(toggle);
 
-    // Voltar para o Acontece na Semana pela navegação principal
-    await user.click(within(mainNav).getByRole('button', { name: /acontece na semana/i }));
+    // Voltar para o Aulas da Semana pela navegação principal
+    await user.click(within(mainNav).getByRole('button', { name: /aulas da semana/i }));
 
     await waitFor(() => {
       expect(within(mainNav).getByRole('button', { name: /^links$/i })).toBeInTheDocument();
