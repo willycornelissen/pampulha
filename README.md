@@ -191,8 +191,6 @@ Este projeto foi construído e refinado através de desenvolvimento em par (*pai
 | **Tokens de Saída (Código gerado)** | 401.753 tokens |
 | **Testes Unitários Automatizados** | 59 testes iniciais (suíte expandida continuamente com novos módulos) |
 
-Para ver o relatório completo com a linha do tempo detalhada e a divisão por etapas, consulte [`docs/METRICAS_DESENVOLVIMENTO.md`](./docs/METRICAS_DESENVOLVIMENTO.md).
-
 ---
 
 ## 📄 Licença
