@@ -62,10 +62,11 @@ import { ThemeToggle } from './components/common/ThemeToggle';
 import { DiarioMasthead } from './components/common/DiarioMasthead';
 import { PresentationBanner } from './components/presentation/PresentationBanner';
 import { PresentationLandingPage } from './components/presentation/PresentationLandingPage';
+import { MusicLandingPage } from './components/music/MusicLandingPage';
 import { LinksView } from './components/links/LinksView';
 import { useTheme } from './hooks/useTheme';
 
-type ActiveTab = 'calendar' | 'news' | 'annual-calendar' | 'links' | 'presentation' | 'admin';
+type ActiveTab = 'calendar' | 'news' | 'annual-calendar' | 'links' | 'presentation' | 'music' | 'admin';
 
 const getTabFromLocation = (): ActiveTab => {
   if (typeof window !== 'undefined') {
@@ -73,6 +74,9 @@ const getTabFromLocation = (): ActiveTab => {
     const hash = window.location.hash.toLowerCase();
     if (path === '/novaturma' || hash === '#novaturma') {
       return 'presentation';
+    }
+    if (path === '/musica' || hash === '#musica') {
+      return 'music';
     }
     if (path === '/links' || hash === '#links') {
       return 'links';
@@ -83,6 +87,7 @@ const getTabFromLocation = (): ActiveTab => {
 
 const getPathForTab = (tab: ActiveTab): string => {
   if (tab === 'presentation') return '/novaturma';
+  if (tab === 'music') return '/musica';
   if (tab === 'links') return '/links';
   return '/';
 };
@@ -335,7 +340,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Frontispício de Jornal Antigo: Diário da Pampulha */}
-      {activeTab !== 'presentation' && (
+      {activeTab !== 'presentation' && activeTab !== 'music' && (
         <div className="bg-stone-100/60 dark:bg-slate-900/40 border-b border-stone-200 dark:border-slate-800 transition-colors">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <DiarioMasthead />
@@ -424,6 +429,11 @@ export const App: React.FC = () => {
             config={presentationConfig}
             onBack={() => navigateToTab('calendar')}
           />
+        )}
+
+        {/* Visualização da Landing Page: Programação Musical */}
+        {activeTab === 'music' && (
+          <MusicLandingPage onBack={() => navigateToTab('calendar')} />
         )}
 
         {/* Visualização de Administração */}

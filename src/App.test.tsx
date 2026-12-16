@@ -226,6 +226,40 @@ describe('App Principal - Pampulha', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('abre diretamente a página de Programação Musical ao acessar /musica e permite voltar ao Diário', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/musica');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 2, name: /a beleza da forma musical/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 3, name: /apreciação musical/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 3, name: /imersão musical/i })
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByAltText(/cartaz de divulgação do evento apreciação musical/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByAltText(/cartaz de divulgação do evento imersão musical/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /voltar ao diário$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 2, name: /acontece na semana/i })
+      ).toBeInTheDocument();
+    });
+    expect(window.location.pathname).toBe('/');
+  });
+
   it('oculta o banner de destaque sazonal quando desativado no Admin mantendo o botão Links no cabeçalho', async () => {
     const user = userEvent.setup();
     render(<App />);

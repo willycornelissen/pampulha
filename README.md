@@ -43,7 +43,10 @@ O projeto permite a consulta pública e imediata do **calendário semanal de ati
 5. **Aula de Apresentação**:
    - Página dedicada (acessível pelo banner sazonal recolhível ou diretamente via `/novaturma` ou `#novaturma`) com vídeo de apresentação (**Convite**), pilares e programa interativo por abas do curso *Filosofia para Viver*, detalhes do encontro e botão **Fazer inscrição** direcionando para a página oficial da Nova Acrópole.
 
-6. **Painel de Gestão Administrativa**:
+6. **Programação Musical (`/musica`)**:
+   - Página dedicada (acessível diretamente via `/musica` ou `#musica`) apresentando os eventos **Apreciação Musical** (13 de Fevereiro, 19h, na Nova Acrópole Pampulha) e **Imersão Musical** (19 de fevereiro de 2027, 20h, na Sala Minas Gerais com a Orquestra Filarmônica de Minas Gerais), com seus respectivos cartazes de divulgação e repertório do concerto.
+
+7. **Painel de Gestão Administrativa**:
    - Acesso seguro via Firebase Authentication (botão **Admin** no rodapé).
    - **Gerenciar Acontece na Semana**: CRUD completo de eventos do calendário semanal.
    - **Gerenciar Notícias**: CRUD completo de notícias (com compressão automática de imagens no navegador e campo opcional de link externo).
@@ -52,7 +55,7 @@ O projeto permite a consulta pública e imediata do **calendário semanal de ati
    - **Destaque Sazonal**: ativação/ocultação e edição dos textos, data, formato e local do banner e página da **Aula de Apresentação**, além de visualização, exportação e exclusão de registros de inscrições existentes.
    - Ferramentas de sincronização e backup (publicação de dados locais para o Firestore, exportação e importação em JSON).
 
-7. **Tema Claro/Escuro, Modo Híbrido & Resiliência (Zero Config para Demonstração)**:
+8. **Tema Claro/Escuro, Modo Híbrido & Resiliência (Zero Config para Demonstração)**:
    - Alternância de tema claro e escuro no cabeçalho e frontispício editorial *Diário da Pampulha*.
    - Se as variáveis `VITE_FIREBASE_*` não estiverem configuradas, a aplicação opera automaticamente com persistência em `localStorage` e dados iniciais de demonstração, permitindo testes locais e preview sem dependência de credenciais externas.
    - Sincronização com o Cloud Firestore (incluindo leitura/gravação com *fallback* em caso de regras legadas) quando as credenciais da nuvem estiverem conectadas.
